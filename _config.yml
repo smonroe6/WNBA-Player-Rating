@@ -1,1 +1,13 @@
-jekyll-theme-modernist
+# GitHub Pages serves the static HTML in this repo directly (no theme).
+title: WNBA Player Rating
+description: Player ratings for every WNBA player, built from public box score data.
+exclude:
+  - docs
+  - tests
+  - pipeline.py
+  - metrics.py
+  - pytest.ini
+  - requirements.txt
+  - update_wnba.sh
+  - README.md
+  - LICENSE

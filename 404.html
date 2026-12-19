@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found | WNBA Player Rating</title>
+<meta name="robots" content="noindex">
+<script>
+  // GitHub Pages serves this file at any missing address, so paths must start from the site root.
+  (function () {
+    var m = /^(\/WNBA-Player-Rating\/)/.exec(location.pathname);
+    document.write('<base href="' + (m ? m[1] : "/") + '">');
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-nav="">
+<script src="assets/site.js"></script>
+<script src="assets/legacy.js"></script>
+<script>
+  // Old addresses from the previous version of the site go to their new pages.
+  (function () {
+    var to = Legacy.mapLegacy(location.pathname, location.search);
+    if (to) location.replace(Legacy.basePath(location.pathname) + to);
+  })();
+</script>
+<main>
+  <div class="pagehead"><div class="wrap">
+    <h1>Page not found</h1>
+    <p>That address doesn’t exist on this site. It may have moved.</p>
+  </div></div>
+  <div class="wrap">
+    <div class="panel empty">
+      <h2>Where to go from here</h2>
+      <ul class="sugg">
+        <li><a href="index.html">Home: top players and how ratings work</a></li>
+        <li><a href="players.html">Players: every rating, searchable</a></li>
+        <li><a href="team.html">Teams: rosters ranked by WNBA PER</a></li>
+      </ul>
+    </div>
+  </div>
+</main>
+</body>
+</html>

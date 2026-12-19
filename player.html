@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Player | WNBA Player Rating</title>
+<meta name="description" content="A WNBA player's ratings season by season: WNBA PER, NBA PER, Win Score and Efficiency, with league rank and comparison to the league average.">
+<meta property="og:title" content="WNBA player ratings">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-nav="players">
+<script src="assets/site.js"></script>
+<script src="assets/data.js"></script>
+<main>
+  <div class="pagehead">
+    <div class="wrap pl-hero" id="pl-head">
+      <div class="avatar" aria-hidden="true" id="avatar">?</div>
+      <div><h1 id="page-title">Player</h1><p id="subtitle">Loading…</p></div>
+      <div class="statrow" id="stats"></div>
+    </div>
+  </div>
+  <div class="wrap" id="body">
+    <p class="status">Loading player…</p>
+  </div>
+  <noscript><div class="wrap"><p class="status">This page needs JavaScript. You can read the raw numbers in the <a href="https://github.com/smonroe6/WNBA-Player-Rating/tree/main/data/Metrics">data files on GitHub</a>.</p></div></noscript>
+</main>
+<script src="assets/player.js"></script>
+</body>
+</html>

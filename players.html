@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WNBA player ratings by season | WNBA Player Rating</title>
+<meta name="description" content="Every WNBA player's WNBA PER, NBA PER, Win Score and Efficiency for each season since 2023. Sort, search and filter by team.">
+<meta property="og:title" content="WNBA player ratings by season">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-nav="players">
+<script src="assets/site.js"></script>
+<script src="assets/data.js"></script>
+<main>
+  <div class="pagehead">
+    <div class="wrap">
+      <h1 id="page-title">Player ratings</h1>
+      <p id="subtitle">Loading…</p>
+    </div>
+  </div>
+  <div class="wrap">
+    <form class="controls" id="controls" onsubmit="return false" aria-label="Table filters">
+      <div class="field"><label for="f-season">Season</label><select id="f-season"></select></div>
+      <div class="field"><label for="f-team">Team</label><select id="f-team"></select></div>
+      <div class="field"><label for="f-min">Minimum minutes</label><select id="f-min"></select></div>
+      <div class="field grow"><label for="f-q">Find a player</label><input id="f-q" type="search" placeholder="Type a name" autocomplete="off"></div>
+    </form>
+    <p class="count" id="count" aria-hidden="true"></p>
+    <div id="table-area"><p class="status">Loading the table…</p></div>
+    <noscript><p class="status">The table needs JavaScript. You can read the raw numbers in the <a href="https://github.com/smonroe6/WNBA-Player-Rating/tree/main/data/Metrics">data files on GitHub</a>.</p></noscript>
+    <div class="note">
+      <span id="min-note"></span>
+      <span>Not sure what a column means? <a href="index.html#method">See how the ratings work</a>.</span>
+    </div>
+  </div>
+</main>
+<script src="assets/players.js"></script>
+</body>
+</html>

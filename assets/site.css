@@ -252,3 +252,4 @@ main{min-height:100vh;min-height:100svh}
 .brand{display:inline-flex;align-items:center;min-height:44px}
 @media(forced-colors:active){li:first-child .bar i{background:Highlight}}
 @media(forced-colors:active){.chart .val,.chart .yr,.chart .yr.cur,.chart .axis{fill:CanvasText;stroke:none}.chart .axis{stroke:CanvasText}.mrow .track i{background:Highlight;forced-color-adjust:none}}
+.foot-name{color:#fff}.top .brand .mark{stroke:var(--highlight)}

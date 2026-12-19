@@ -137,6 +137,16 @@ Each phase ends with its "done when" check, a commit of code and this plan toget
 ### Phase 7: PR and review (global workflow steps 4 and 5)
 - [ ] Push, `gh pr create`, self-review, independent subagent review against R1–R18, fix findings
 - **Done when:** PR open, review findings resolved or surfaced. Merge only on your go-ahead.
+- **Pushed** `feature/site-redesign` to origin. `gh` is not installed, so the PR is opened from the compare URL: https://github.com/smonroe6/WNBA-Player-Rating/compare/main...feature/site-redesign?expand=1
+- **Self-review:** every `innerHTML` that takes URL or data text is escaped or built from validated values; the 404 redirect only builds fixed relative paths; no issues found.
+- **Independent review** (fresh subagent, given only the branch and this plan). No high findings; no XSS or open redirect. Fixed in this branch:
+  - Decimal season (`season=2025.5`) gave an error page: now `Data.cleanSeason` (whole years only) on all three pages.
+  - A network or 5xx error loading the current season silently showed last season as current: now falls back only on a 404.
+  - `sort=__proto__` / `constructor` were treated as columns: now own-key check.
+  - Footer inline colour and SVG hex moved to CSS (R1); Methodology link highlights when its section is open (R2); "Data updated ..." time now in the footer of every page (R9); completed seasons no longer say "have played" (R25); old addresses work without `.html` (R11).
+  - New tests: season and key checks, extension-less legacy URLs (38 JS tests); odd-parameter URLs added to `browser_check.js` (159 pages, 0 problems, axe 0 violations).
+- **Open, by decision:** (a) traded players (Team = TOT) cannot appear on one team's roster because the data has no per-team split; the team page now says so and links to the TOT filter. Same gap as the old site. (b) No DOM-level unit tests for the page scripts; `browser_check.js` is the DOM check and is not part of `node --test` or CI because it needs packages outside the repo. (c) Player page mobile layout shift 0.15 (home page meets R13). (d) Reviewer could not re-verify Lighthouse, contrast, target size or forced colors; those are recorded in Phase 6 above.
+
 
 ## Coverage check
 

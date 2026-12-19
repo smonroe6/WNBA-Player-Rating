@@ -11,15 +11,15 @@
     }
     search = search || "";
     var m;
-    if ((m = /^visuals\/League\/(\d{4})Metrics\.html$/.exec(p))) return "players.html?season=" + m[1];
-    if (p === "visuals/League/LeagueNav.html") return "players.html";
-    if (p === "visuals/MetricsNav.html") return "index.html";
-    if (p === "visuals/CurrentSeason/CurrentSeasonNav.html") return "team.html";
-    if ((m = /^visuals\/CurrentSeason\/([A-Z]{3})\.html$/.exec(p))) {
+    if ((m = /^visuals\/League\/(\d{4})Metrics(?:\.html)?$/.exec(p))) return "players.html?season=" + m[1];
+    if (/^visuals\/League\/LeagueNav(\.html)?$/.test(p)) return "players.html";
+    if (/^visuals\/MetricsNav(\.html)?$/.test(p)) return "index.html";
+    if (/^visuals\/CurrentSeason\/CurrentSeasonNav(\.html)?$/.test(p)) return "team.html";
+    if ((m = /^visuals\/CurrentSeason\/([A-Z]{3})(?:\.html)?$/.exec(p))) {
       if (m[1] === "TOT") return "players.html?team=TOT";
       return "team.html?team=" + (OLD_TEAM[m[1]] || m[1]);
     }
-    if (p === "visuals/player.html") {
+    if (/^visuals\/player(\.html)?$/.test(p)) {
       var name = new URLSearchParams(search).get("name");
       return name ? "player.html?name=" + encodeURIComponent(name) : "players.html";
     }

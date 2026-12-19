@@ -214,3 +214,18 @@ test("initials use first and last name and survive odd input", () => {
   assert.strictEqual(D.initials("Cher"), "C");
   assert.strictEqual(D.initials(""), "?");
 });
+
+// ---- Independent review fixes ----
+test("cleanSeason accepts whole years in range and rejects decimals, text, and out-of-range values", () => {
+  assert.strictEqual(D.cleanSeason("2025", 2026, 2026), 2025);
+  assert.strictEqual(D.cleanSeason(2023, 2026, 0), 2023);
+  for (const bad of ["2025.5", "abc", "", null, undefined, "1999", "2027", "-2025", "2025e0x", NaN])
+    assert.strictEqual(D.cleanSeason(bad, 2026, 2026), 2026, String(bad));
+});
+
+test("hasKey ignores inherited names so ?sort=constructor is not a column", () => {
+  const cols = { Player: 1, WNBAPER: 1 };
+  assert.ok(D.hasKey(cols, "Player"));
+  for (const k of ["__proto__", "constructor", "toString", "hasOwnProperty", "nope", null, undefined])
+    assert.strictEqual(D.hasKey(cols, k), false, String(k));
+});

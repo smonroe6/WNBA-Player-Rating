@@ -25,11 +25,11 @@
   var params = new URLSearchParams(location.search);
 
   var state = {
-    season: Number(params.get("season")) || 0, latest: 0, data: null,
+    season: params.get("season"), latest: 0, data: null,
     team: params.get("team") || "all", min: params.get("min") || "qualified", query: params.get("q") || "",
     sort: params.get("sort") || "WNBAPER", dir: params.get("dir") || "desc"
   };
-  if (!LABEL[state.sort] || state.sort === "rk") { state.sort = "WNBAPER"; state.dir = "desc"; }
+  if (!Data.hasKey(LABEL, state.sort) || state.sort === "rk") { state.sort = "WNBAPER"; state.dir = "desc"; }
   if (state.dir !== "asc" && state.dir !== "desc") state.dir = Data.defaultDir(state.sort);
   if (!MIN_OPTIONS.some(function (o) { return o.v === state.min; })) state.min = "qualified";
 
@@ -89,7 +89,7 @@
     var m = minMP();
     $("min-note").textContent = share() === 0
       ? "Showing everyone, including players with very few minutes. Per-minute ratings are noisy on small samples."
-      : "Players need " + m + " or more minutes (" + (share() === 1 ? "7" : "3.5") + " for each of the " + state.data.games + " games teams have played) to be shown.";
+      : "Players need " + m + " or more minutes (" + (share() === 1 ? "7" : "3.5") + " for each of the " + state.data.games + " games teams played) to be shown.";
     if (!rows.length) {
       $("table-area").innerHTML = '<div class="status"><p>No players match. Try a different name, or choose a lower minimum.</p><button type="button" class="btn ghost" id="reset">Reset filters</button></div>';
     } else {
@@ -167,7 +167,7 @@
   // Start: find the newest season (for the season list), then the one asked for.
   Data.loadLatestSeason().then(function (latest) {
     state.latest = latest.season;
-    if (!state.season || state.season < Data.FIRST_SEASON || state.season > state.latest) state.season = state.latest;
+    state.season = Data.cleanSeason(state.season, state.latest, state.latest);
     if (state.season === latest.season) { state.data = latest; fillControls(); render(); }
     else return loadSeason(state.season, false);
   }).catch(function (e) {

@@ -116,23 +116,29 @@
     }).join("");
     return '<a class="skip" href="#main">Skip to content</a>' +
       '<header class="top"><div class="wrap"><a class="brand" href="' + url("index.html") + '">' +
-      '<svg viewBox="0 0 32 32" fill="none" stroke="#cbb8ff" stroke-width="2.4" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M3 16h26M16 3c-6 5-6 21 0 26M16 3c6 5 6 21 0 26"/></svg>' +
+      '<svg class="mark" viewBox="0 0 32 32" fill="none" stroke-width="2.4" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M3 16h26M16 3c-6 5-6 21 0 26M16 3c6 5 6 21 0 26"/></svg>' +
       'WNBA PLAYER RATING</a><nav aria-label="Primary">' + links + "</nav></div></header>";
   }
 
   function footerHTML() {
-    return '<footer><div class="wrap"><div><p><strong style="color:#fff">WNBA Player Rating</strong></p>' +
+    return '<footer><div class="wrap"><div><p><strong class="foot-name">WNBA Player Rating</strong></p>' +
       "<p>An independent, open-source project. Not affiliated with or endorsed by the WNBA, ESPN or any team. " +
       "Stats from Basketball-Reference, used for non-commercial education.</p></div>" +
       '<div><p><a href="https://github.com/smonroe6/WNBA-Player-Rating">GitHub</a></p>' +
       '<p><a href="https://github.com/smonroe6/WNBA-Player-Rating/tree/main/data">Data files</a></p>' +
-      '<p><a href="https://github.com/smonroe6/WNBA-Player-Rating/blob/main/LICENSE">MIT license</a></p></div></div></footer>';
+      '<p><a href="https://github.com/smonroe6/WNBA-Player-Rating/blob/main/LICENSE">MIT license</a></p>' +
+      '<p id="site-updated"></p></div></div></footer>';
   }
 
   // Header goes in as soon as <body> exists; footer waits until the page has been parsed.
   function mountHeader() {
-    var active = document.body.getAttribute("data-nav") || "";
+    var active = document.body.getAttribute("data-nav") || (location.hash === "#method" ? "methodology" : "");
     document.body.insertAdjacentHTML("afterbegin", headerHTML(active));
+    window.addEventListener("hashchange", function () {
+      var m = document.querySelector('header nav a[href$="#method"]');
+      if (!m || document.body.getAttribute("data-nav")) return;
+      if (location.hash === "#method") m.setAttribute("aria-current", "page"); else m.removeAttribute("aria-current");
+    });
     if (!document.querySelector('link[rel~="icon"]')) {
       var l = document.createElement("link");
       l.rel = "icon"; l.type = "image/svg+xml"; l.href = url("assets/favicon.svg");
@@ -145,6 +151,7 @@
     if (main && !main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1"); // lets the skip link move focus
     document.body.insertAdjacentHTML("beforeend", footerHTML() +
       '<div id="site-live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>');
+    updatedLabel().then(function (t) { var el = document.getElementById("site-updated"); if (el && t) el.textContent = "Data: " + t.replace(/^Updated /, "updated "); });
   }
 
   // Tell screen reader users about a change that happens without a page load

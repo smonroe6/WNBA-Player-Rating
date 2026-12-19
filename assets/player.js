@@ -5,7 +5,7 @@
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var params = new URLSearchParams(location.search);
   var name = (params.get("name") || "").trim();
-  var wantSeason = Number(params.get("season")) || 0;
+  var wantSeason = Data.cleanSeason(params.get("season"), 9999, 0);
   var fmt = function (v, d) { return typeof v === "number" ? v.toFixed(d == null ? 1 : d) : "–"; };
 
   function teamLink(code) {

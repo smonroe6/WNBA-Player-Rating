@@ -27,7 +27,9 @@ const server = http.createServer((req, res) => {
 const SEED = [
   "index.html", "players.html", "players.html?season=2024&team=LVA&q=wil", "players.html?q=zzzz",
   "player.html?name=A%27ja%20Wilson", "player.html?name=nobody", "team.html", "team.html?team=LVA",
-  "team.html?team=TOR&season=2025", "team.html?team=XXX", "404.html"
+  "team.html?team=TOR&season=2025", "team.html?team=XXX", "404.html",
+  // odd parameters must fall back safely, never show an error page
+  "team.html?team=LVA&season=2025.5&sort=__proto__", "players.html?season=2025.5&sort=constructor&dir=asc", "player.html?name=A%27ja%20Wilson&season=abc"
 ];
 
 (async () => {

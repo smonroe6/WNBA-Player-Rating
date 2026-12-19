@@ -170,6 +170,15 @@
       .slice(0, limit || 8);
   }
 
+  // A season from a URL: a whole year inside the data range, else the fallback (usually the latest season).
+  function cleanSeason(value, latest, fallback) {
+    var n = Number(value);
+    return Number.isInteger(n) && n >= FIRST_SEASON && n <= latest ? n : fallback;
+  }
+
+  // Own keys only, so ?sort=constructor or __proto__ never counts as a column.
+  function hasKey(obj, key) { return Object.prototype.hasOwnProperty.call(obj, key); }
+
   // A real team code (the 15 current teams); anything else is null.
   function teamByCode(code) {
     var c = String(code || "").toUpperCase();
@@ -188,7 +197,7 @@
     teamName: teamName, posName: posName, median: median, teamGames: teamGames, leagueGames: leagueGames,
     minMinutes: minMinutes, joinSeason: joinSeason, topBy: topBy,
     qualified: qualified, leagueStats: leagueStats, rankOf: rankOf, findPlayer: findPlayer, suggestNames: suggestNames,
-    teamByCode: teamByCode, initials: initials,
+    teamByCode: teamByCode, cleanSeason: cleanSeason, hasKey: hasKey, initials: initials,
     norm: norm, filterRows: filterRows, sortRows: sortRows, defaultDir: defaultDir
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
@@ -212,7 +221,11 @@
     var year = new Date().getFullYear();
     function attempt(y) {
       if (y < FIRST_SEASON) return Promise.reject(new Error("No season data found."));
-      return loadSeason(y).catch(function () { return attempt(y - 1); });
+      return loadSeason(y).catch(function (e) {
+        // Step back only when this year's file does not exist yet; a network or server error should show as an error.
+        if (/HTTP 404/.test(String(e && e.message))) return attempt(y - 1);
+        throw e;
+      });
     }
     return attempt(year);
   }

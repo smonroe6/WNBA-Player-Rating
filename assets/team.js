@@ -5,7 +5,7 @@
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var params = new URLSearchParams(location.search);
   var team = Data.teamByCode(params.get("team"));
-  var wantSeason = Number(params.get("season")) || 0;
+  var wantSeason = params.get("season");
   var fmt = function (v) { return typeof v === "number" ? v.toFixed(1) : "–"; };
   var COLS = [
     { key: "rk", label: "#", sr: "Rank on team", cls: "c-rk" }, { key: "Player", label: "Player", cls: "c-pl txt" },
@@ -16,7 +16,7 @@
     { key: "NBAPER", label: "NBA PER" }, { key: "WNBAPER", label: "WNBA PER", cls: "main" }
   ];
   var LABEL = {}; COLS.forEach(function (c) { LABEL[c.key] = c.sr || c.label; });
-  var sort = LABEL[params.get("sort")] && params.get("sort") !== "rk" ? params.get("sort") : "WNBAPER";
+  var sort = Data.hasKey(LABEL, params.get("sort")) && params.get("sort") !== "rk" ? params.get("sort") : "WNBAPER";
   var dir = params.get("dir") === "asc" || params.get("dir") === "desc" ? params.get("dir") : Data.defaultDir(sort);
   var state = { season: 0, latest: 0, data: null };
 
@@ -81,7 +81,7 @@
             (low ? '<span class="sr-only"> (under the minimum minutes)</span>' : "") + '</td><td class="txt"><span aria-hidden="true">' + esc(r.Pos) + '</span><span class="sr-only">' + esc(Data.posName(r.Pos)) + "</span></td><td>" + r.G + "</td><td>" + fmt(r.MPG) + "</td><td>" + fmt(r.PPG) + "</td><td>" + fmt(r.RPG) + "</td><td>" + fmt(r.APG) +
             '</td><td class="m">' + fmt(r.WinScore) + '</td><td class="m">' + fmt(r.Efficiency) + '</td><td class="m">' + fmt(r.NBAPER) + '</td><td class="m main">' + fmt(r.WNBAPER) + "</td></tr>";
         }).join("") + "</tbody></table></div>" +
-        '<p class="note"><span>Muted rows are listed last and have fewer than ' + minMP + " minutes (the league minimum, 7 for each of the " + d.games + ' games teams have played). Their per-minute ratings are noisy.</span><span><a href="players.html?season=' + state.season + "&team=" + team.code + '">Filter this team in the full player table</a></span></p>';
+        '<p class="note"><span>Muted rows are listed last and have fewer than ' + minMP + " minutes (the league minimum, 7 for each of the " + d.games + ' games teams played). Their per-minute ratings are noisy. Players traded during the season are listed under "Multiple teams" in the <a href="players.html?season=' + state.season + '&team=TOT">player table</a>, not on a team roster.</span><span><a href="players.html?season=' + state.season + "&team=" + team.code + '">Filter this team in the full player table</a></span></p>';
     }
     var scrolled = $("scroller"), left = scrolled ? scrolled.scrollLeft : 0;
     $("body").innerHTML = '<nav class="seasons" aria-label="Season" style="margin-top:22px">' + seasons + "</nav><div style=\"margin-top:18px\">" + body + "</div>" +
@@ -102,7 +102,7 @@
 
   Data.loadLatestSeason().then(function (latest) {
     state.latest = latest.season;
-    var y = wantSeason >= Data.FIRST_SEASON && wantSeason <= latest.season ? wantSeason : latest.season;
+    var y = Data.cleanSeason(wantSeason, latest.season, latest.season);
     state.season = y;
     if (!team) return chooseState();
     return (y === latest.season ? Promise.resolve(latest) : Data.loadSeason(y)).then(function (d) { state.data = d; render(); });

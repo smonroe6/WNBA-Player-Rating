@@ -41,3 +41,11 @@ test("unknown paths are not redirected, and the base path works on Pages and loc
 test("a season outside the data still maps; the players page falls back to the latest season", () => {
   assert.strictEqual(mapLegacy(`${P}visuals/League/1999Metrics.html`, ""), "players.html?season=1999");
 });
+
+test("old addresses also work without the .html ending", () => {
+  assert.strictEqual(mapLegacy(`${P}visuals/League/2024Metrics`, ""), "players.html?season=2024");
+  assert.strictEqual(mapLegacy(`${P}visuals/CurrentSeason/LVA`, ""), "team.html?team=LVA");
+  assert.strictEqual(mapLegacy(`${P}visuals/player`, "?name=Kelsey%20Plum"), "player.html?name=Kelsey%20Plum");
+  assert.strictEqual(mapLegacy(`${P}visuals/MetricsNav`, ""), "index.html");
+  assert.strictEqual(mapLegacy(`${P}visuals/League/LeagueNav`, ""), "players.html");
+});

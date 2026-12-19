@@ -41,7 +41,7 @@
 
   function renderNote() {
     var d = state.data;
-    $("board-note").innerHTML = "Minimum " + state.minMP + " minutes: 7 for each of the " + d.games + " games teams have played.";
+    $("board-note").innerHTML = "Minimum " + state.minMP + " minutes: 7 for each of the " + d.games + " games each team has played so far.";
   }
 
   function renderSeasons(latest) {

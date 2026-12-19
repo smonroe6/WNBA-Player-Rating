@@ -125,13 +125,13 @@ python -m pytest
 
 ## ✅ Future Enhancements
 
-Add per-possession and pace-adjusted stats
-
-Visualize trends with Tableau or Streamlit
-
-Create player career summaries
-
-Enable the scheduled refresh in `.github/workflows/update-metrics.yml` (the cron is currently commented out)
+- Add per-possession and pace-adjusted stats
+- Split traded players' stats by team, so they appear on each team's roster (the data currently has one combined "TOT" row)
+- Compare two players side by side
+- Extend the player page into a career summary (it already charts WNBA PER by season)
+- Enable the scheduled refresh in `.github/workflows/update-metrics.yml` (the cron is currently commented out)
+- Run the browser checks (`tests/site/browser_check.js`) automatically on each pull request
+- Test the site with a screen reader (VoiceOver) and in Safari and Firefox
 
 ## 🤝 Connect
 

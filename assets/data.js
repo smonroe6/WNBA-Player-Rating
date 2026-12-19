@@ -132,10 +132,63 @@
       .slice(0, n);
   }
 
+  // Players above the minimum minutes who have a number for this rating.
+  function qualified(rows, metric, minMP) {
+    return rows.filter(function (r) { return r.MP >= minMP && typeof r[metric] === "number"; });
+  }
+
+  // Mean and best value among qualified players, for "versus the league" bars.
+  function leagueStats(rows, metric, minMP) {
+    var q = qualified(rows, metric, minMP);
+    if (!q.length) return { avg: null, max: null, n: 0 };
+    var sum = 0, max = -Infinity;
+    q.forEach(function (r) { sum += r[metric]; if (r[metric] > max) max = r[metric]; });
+    return { avg: sum / q.length, max: max, n: q.length };
+  }
+
+  // 1-based rank among qualified players (ties share a rank); null if this player does not qualify.
+  function rankOf(rows, row, metric, minMP) {
+    if (!row || row.MP < minMP || typeof row[metric] !== "number") return null;
+    var better = qualified(rows, metric, minMP).filter(function (r) { return r[metric] > row[metric]; }).length;
+    return better + 1;
+  }
+
+  // Exact name match, ignoring case and accents (apostrophes still count).
+  function findPlayer(rows, name) {
+    var n = norm(name || "");
+    if (!n) return null;
+    for (var i = 0; i < rows.length; i++) if (norm(rows[i].Player) === n) return rows[i];
+    return null;
+  }
+
+  // Names that contain the text, shortest first, for "did you mean" lists.
+  function suggestNames(names, query, limit) {
+    var q = norm(query || "");
+    if (!q) return [];
+    return names.filter(function (n) { return norm(n).indexOf(q) !== -1; })
+      .sort(function (a, b) { return a.length - b.length || a.localeCompare(b); })
+      .slice(0, limit || 8);
+  }
+
+  // A real team code (the 15 current teams); anything else is null.
+  function teamByCode(code) {
+    var c = String(code || "").toUpperCase();
+    for (var i = 0; i < TEAMS.length; i++) if (TEAMS[i].code === c) return TEAMS[i];
+    return null;
+  }
+
+  function initials(name) {
+    var parts = String(name).replace(/[^A-Za-z\u00C0-\u024F\s'-]/g, "").split(/\s+/).filter(Boolean);
+    if (!parts.length) return "?";
+    return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+  }
+
   var api = {
     TEAMS: TEAMS, METRICS: METRICS, MINUTES_PER_TEAM_GAME: MINUTES_PER_TEAM_GAME, FIRST_SEASON: FIRST_SEASON,
     teamName: teamName, posName: posName, median: median, teamGames: teamGames, leagueGames: leagueGames,
     minMinutes: minMinutes, joinSeason: joinSeason, topBy: topBy,
+    qualified: qualified, leagueStats: leagueStats, rankOf: rankOf, findPlayer: findPlayer, suggestNames: suggestNames,
+    teamByCode: teamByCode, initials: initials,
     norm: norm, filterRows: filterRows, sortRows: sortRows, defaultDir: defaultDir
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

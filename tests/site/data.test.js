@@ -149,3 +149,68 @@ test("players with no rating (zero minutes) sort last in both directions", () =>
   assert.deepStrictEqual(D.sortRows(rows, "WNBAPER", "desc").map((r) => r.Player), ["C", "B", "A"]);
   assert.deepStrictEqual(D.sortRows(rows, "WNBAPER", "asc").map((r) => r.Player), ["B", "C", "A"]);
 });
+
+// ---- Phase 4: player and team page helpers ----
+
+const season = (y) => D.joinSeason(load(`data/Metrics/${y}Metrics.csv`), load(`data/Cleaned/${y}Data.csv`));
+
+test("league stats and rank use only qualified players", () => {
+  const rows = [
+    { Player: "A", MP: 400, WNBAPER: 30 }, { Player: "B", MP: 400, WNBAPER: 20 },
+    { Player: "C", MP: 400, WNBAPER: 20 }, { Player: "D", MP: 10, WNBAPER: 99 }, { Player: "E", MP: 400, WNBAPER: "" }
+  ];
+  const s = D.leagueStats(rows, "WNBAPER", 300);
+  assert.deepStrictEqual([s.n, s.max, Math.round(s.avg * 100) / 100], [3, 30, 23.33]);
+  assert.strictEqual(D.rankOf(rows, rows[0], "WNBAPER", 300), 1);
+  assert.strictEqual(D.rankOf(rows, rows[1], "WNBAPER", 300), 2);
+  assert.strictEqual(D.rankOf(rows, rows[2], "WNBAPER", 300), 2, "ties share a rank");
+  assert.strictEqual(D.rankOf(rows, rows[3], "WNBAPER", 300), null, "under the minimum is not ranked");
+  assert.strictEqual(D.rankOf(rows, rows[4], "WNBAPER", 300), null, "no rating is not ranked");
+  assert.deepStrictEqual(D.leagueStats([], "WNBAPER", 300), { avg: null, max: null, n: 0 });
+});
+
+test("A'ja Wilson appears in all four seasons with the expected WNBA PER", () => {
+  const expected = { 2023: 34.974, 2024: 38.599, 2025: 35.918, 2026: 37.237 };
+  for (const y of Object.keys(expected)) {
+    const rows = season(y);
+    const w = D.findPlayer(rows, "a'ja wilson");
+    assert.ok(w, `Wilson missing in ${y}`);
+    assert.ok(Math.abs(w.WNBAPER - expected[y]) < 0.01, `${y}: ${w.WNBAPER}`);
+    assert.strictEqual(w.Team, "LVA");
+  }
+  assert.strictEqual(D.rankOf(season(2026), D.findPlayer(season(2026), "A'ja Wilson"), "WNBAPER", 308), 1);
+});
+
+test("findPlayer ignores case and accents but not other letters; unknown names give null", () => {
+  const rows = [{ Player: "Nneka Ogwumike" }, { Player: "Dominique Malonga" }, { Player: "Núria Martínez" }];
+  assert.strictEqual(D.findPlayer(rows, "NNEKA OGWUMIKE").Player, "Nneka Ogwumike");
+  assert.strictEqual(D.findPlayer(rows, "nuria martinez").Player, "Núria Martínez");
+  assert.strictEqual(D.findPlayer(rows, "Nneka"), null);
+  assert.strictEqual(D.findPlayer(rows, ""), null);
+  assert.strictEqual(D.findPlayer(rows, undefined), null);
+});
+
+test("suggestNames matches parts of names, shortest first, and respects the limit", () => {
+  const names = ["Kelsey Plum", "Kelsey Mitchell", "Kel", "Aliyah Boston"];
+  assert.deepStrictEqual(D.suggestNames(names, "kels", 8), ["Kelsey Plum", "Kelsey Mitchell"]);
+  assert.deepStrictEqual(D.suggestNames(names, "kel", 2), ["Kel", "Kelsey Plum"]);
+  assert.deepStrictEqual(D.suggestNames(names, "", 8), []);
+  assert.deepStrictEqual(D.suggestNames(names, "zzz", 8), []);
+});
+
+test("every current team code loads a non-empty 2026 roster; bad codes are rejected", () => {
+  const rows = season(2026);
+  for (const t of D.TEAMS) {
+    assert.ok(D.teamByCode(t.code.toLowerCase()), t.code);
+    const roster = rows.filter((r) => r.Team === t.code);
+    assert.ok(roster.length >= 8, `${t.code} roster has ${roster.length}`);
+  }
+  for (const bad of ["", "XXX", "TOT", null, undefined, "LVAA"]) assert.strictEqual(D.teamByCode(bad), null);
+});
+
+test("initials use first and last name and survive odd input", () => {
+  assert.strictEqual(D.initials("A'ja Wilson"), "AW");
+  assert.strictEqual(D.initials("Monique Akoa Makani"), "MM");
+  assert.strictEqual(D.initials("Cher"), "C");
+  assert.strictEqual(D.initials(""), "?");
+});

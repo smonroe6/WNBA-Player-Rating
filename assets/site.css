@@ -241,3 +241,14 @@ table.plain tr[aria-current] td{background:var(--teal-l)}
 @media(forced-colors:active){.chart .ln{stroke:CanvasText}.chart .pt{stroke:CanvasText;fill:Canvas}.chart .pt.cur{fill:Highlight}.mrow .track{border:1px solid CanvasText}.mrow .track u{background:CanvasText}.team.on{border:3px solid Highlight}}
 .tablewrap,.mrow{position:relative}
 button.btn{font:600 1rem var(--body);cursor:pointer}
+
+/* Layout stability: reserve room so data arriving later does not push the footer or header content around */
+main{min-height:100vh;min-height:100svh}
+.pagehead .wrap{min-height:112px}
+.pl-hero{min-height:150px}
+@media(max-width:900px){.pl-hero{min-height:260px}}
+#table-area,#body>.status:only-child{min-height:60vh}
+.seg button{min-height:44px}
+.brand{display:inline-flex;align-items:center;min-height:44px}
+@media(forced-colors:active){li:first-child .bar i{background:Highlight}}
+@media(forced-colors:active){.chart .val,.chart .yr,.chart .yr.cur,.chart .axis{fill:CanvasText;stroke:none}.chart .axis{stroke:CanvasText}.mrow .track i{background:Highlight;forced-color-adjust:none}}

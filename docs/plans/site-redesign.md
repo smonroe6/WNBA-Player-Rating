@@ -71,10 +71,12 @@ Each phase ends with its "done when" check, a commit of code and this plan toget
 - [ ] You give the final go-ahead to start Phase 1
 
 ### Phase 1: Foundation (R1, R2, R10, R14, R15)
-- [ ] `assets/site.css` tokens and base components
-- [ ] `assets/site.js`: header/footer include, CSV loader/parser, last-updated helper
-- [ ] Self-host fonts, favicon
+- [x] `assets/site.css` tokens and base components (Sting 1997-2003 palette)
+- [x] `assets/site.js`: header/footer include, CSV loader/parser, last-updated helper
+- [x] Self-host fonts (`assets/fonts/`, 117 KB, Latin subset), favicon (`assets/favicon.svg`)
 - **Done when:** a blank test page renders header, footer and fonts offline (no external requests), CSV parser unit-checked on a quoted-field sample.
+- **Verified:** served locally, a test page loaded with every request going to localhost only (CSS, JS, two woff2 files, CSVs); both fonts reported loaded; header, footer, nav highlight and the "Updated ... CT" label rendered; a missing CSV produced a clear error message. `node --test tests/site/` passes 7/7 (quoted commas, doubled quotes, newlines in fields, BOM, CRLF, short rows, empty input, real 2026 file with 238 rows, Central-time formatting). Contrast checked: all text pairs meet AA 4.5:1 after lightening the muted-on-dark text; bars meet 3:1; focus ring is dark teal on light surfaces and lavender on dark ones.
+- **Not covered here:** the temporary test page was deleted, not committed. Real pages arrive in Phases 2-4. Characters outside the Latin subset fall back to the system font.
 
 ### Phase 2: Home (R3, R4, R5, R9, R12)
 - [ ] `index.html` with live leaderboard, metric switcher, explainers, seasons, teams

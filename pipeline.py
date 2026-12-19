@@ -80,7 +80,11 @@ def parse_raw(html: str) -> pd.DataFrame:
     tables = pd.read_html(StringIO(html))
     if not tables:
         raise RuntimeError("No tables found on the page")
-    return tables[0]
+    raw = tables[0]
+    if "Team" in raw.columns and raw["Team"].isna().mean() > 0.5:
+        raise RuntimeError("Table parsed incorrectly (cells merged). lxml 6 is known "
+                           "to break this page; keep lxml<6 (see requirements.txt)")
+    return raw
 
 
 # --------------------------------------------------------------------------- clean

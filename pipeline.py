@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""Scrape, clean, score and publish WNBA season data.
+
+    python pipeline.py --season 2026              # fetch + rebuild everything for 2026
+    python pipeline.py --season 2025 2026         # several seasons
+    python pipeline.py --season 2026 --from-raw   # no network: rebuild from data/Raw
+    python pipeline.py --season 2026 --min-minutes 100
+
+Writes, for each season:
+    data/Raw/{Y}Data.csv                      unmodified scrape
+    data/Cleaned/{Y}Data.csv                  one row per player, DRB added
+    data/Metrics/{Y}Metrics.csv               metrics without team
+    data/Metrics/CurrentSeasonTeams/{Y}Metrics.csv and {TEAM}.csv   (latest season only)
+and data/Metrics/AllPlayersMetrics.csv combining every season found on disk.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import sys
+import time
+from io import StringIO
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+from metrics import METRIC_COLUMNS, add_metrics
+
+ROOT = Path(__file__).resolve().parent
+RAW_DIR = ROOT / "data" / "Raw"
+CLEAN_DIR = ROOT / "data" / "Cleaned"
+METRICS_DIR = ROOT / "data" / "Metrics"
+TEAMS_DIR = METRICS_DIR / "CurrentSeasonTeams"
+CACHE_DIR = ROOT / "data" / ".cache"
+
+URL = "https://www.basketball-reference.com/wnba/years/{season}_totals.html"
+USER_AGENT = "WNBA-Player-Rating/1.0 (personal analytics project)"
+CSV_KW = dict(index=False, sep=",", encoding="utf-8", lineterminator="\n")
+TEXT_COLS = ["Player", "Team", "Pos"]
+EXPECTED_RAW = ["Player", "Team", "Pos", "G", "MP", "GS", "FG", "FGA", "FT", "FTA",
+                "ORB", "TRB", "AST", "STL", "BLK", "TOV", "PF", "PTS"]
+
+
+# --------------------------------------------------------------------------- scrape
+def fetch_html(season: int, cache_ttl_min: float, retries: int = 4,
+               refresh: bool = False) -> str:
+    """Download the totals page, using a short-lived on-disk cache and retries."""
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    cache = CACHE_DIR / f"{season}_totals.html"
+    if not refresh and cache.exists():
+        age_min = (time.time() - cache.stat().st_mtime) / 60
+        if age_min < cache_ttl_min:
+            print(f"  using cached page ({age_min:.0f} min old)")
+            return cache.read_text(encoding="utf-8")
+
+    last_err = None
+    for attempt in range(1, retries + 1):
+        wait = 5 * 2 ** attempt
+        try:
+            resp = requests.get(URL.format(season=season),
+                                headers={"User-Agent": USER_AGENT}, timeout=30)
+            if resp.status_code in (429, 500, 502, 503, 504):
+                retry_after = resp.headers.get("Retry-After", "")
+                if retry_after.isdigit():       # honor the server's requested pause
+                    wait = max(wait, int(retry_after))
+                raise requests.HTTPError(f"HTTP {resp.status_code}")
+            resp.raise_for_status()
+            cache.write_text(resp.text, encoding="utf-8")
+            return resp.text
+        except requests.RequestException as err:
+            last_err = err
+            if attempt < retries:
+                print(f"  attempt {attempt} failed ({err}); sleeping {wait}s")
+                time.sleep(wait)
+    raise RuntimeError(f"Could not fetch season {season}: {last_err}")
+
+
+def parse_raw(html: str) -> pd.DataFrame:
+    tables = pd.read_html(StringIO(html))
+    if not tables:
+        raise RuntimeError("No tables found on the page")
+    return tables[0]
+
+
+# --------------------------------------------------------------------------- clean
+def clean(raw: pd.DataFrame) -> pd.DataFrame:
+    """Raw scrape -> one row per player (TOT row when traded), numeric, DRB added."""
+    missing = [c for c in EXPECTED_RAW if c not in raw.columns]
+    if missing:
+        raise ValueError(f"Raw table is missing columns {missing}; page layout changed?")
+
+    df = raw[raw["Player"] != "Player"]          # repeated header rows
+    df = df.dropna(subset=["Player"]).drop_duplicates()
+    tot_players = df.loc[df["Team"] == "TOT", "Player"]
+    df = pd.concat([
+        df[df["Team"] == "TOT"],
+        df[~df["Player"].isin(tot_players) & (df["Team"] != "TOT")],
+    ], ignore_index=True)
+
+    # Basketball-Reference repeats G and MP as "G.1"/"MP.1"; drop if present.
+    df = df.drop(columns=[c for c in ("G.1", "MP.1") if c in df.columns])
+
+    numeric = [c for c in df.columns if c not in TEXT_COLS]
+    df[numeric] = df[numeric].apply(pd.to_numeric, errors="coerce")
+
+    core = ["G", "MP", "FG", "FGA", "FT", "FTA", "ORB", "TRB", "AST", "STL", "BLK",
+            "TOV", "PF", "PTS"]
+    bad = df[df[core].isna().any(axis=1)]
+    if len(bad):
+        print(f"  WARNING: dropping {len(bad)} rows with non-numeric core stats: "
+              f"{bad['Player'].tolist()[:5]}")
+        df = df.drop(bad.index).reset_index(drop=True)
+    if df.empty:
+        raise ValueError("No player rows left after cleaning (season not started?)")
+    dup = df["Player"][df["Player"].duplicated()].unique()
+    if len(dup):
+        print(f"  WARNING: duplicate player names after cleaning: {list(dup)}")
+
+    df["DRB"] = df["TRB"] - df["ORB"]
+    cols = df.columns.tolist()
+    cols.remove("DRB")
+    cols.insert(cols.index("TRB"), "DRB")
+    return df[cols]
+
+
+# ------------------------------------------------------------------------- metrics
+def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: float,
+                 refresh: bool) -> pd.DataFrame:
+    print(f"[{season}]")
+    raw_path = RAW_DIR / f"{season}Data.csv"
+    if from_raw:
+        raw = pd.read_csv(raw_path)
+    else:
+        raw = parse_raw(fetch_html(season, cache_ttl, refresh=refresh))
+        raw.to_csv(raw_path, **CSV_KW)
+
+    cleaned = clean(raw)
+    cleaned.to_csv(CLEAN_DIR / f"{season}Data.csv", **CSV_KW)
+
+    scored = add_metrics(cleaned, min_minutes=min_minutes)
+    cols = [c for c in ["Player", "Team", "Pos", *METRIC_COLUMNS] if c in scored.columns]
+    scored = scored[cols]
+    print(f"  {len(scored)} players scored")
+    return scored
+
+
+def write_outputs(season: int, scored: pd.DataFrame, is_latest: bool) -> None:
+    teamless = scored.drop(columns=["Team"]).round(3)
+    teamless.to_csv(METRICS_DIR / f"{season}Metrics.csv", **CSV_KW)
+    if not is_latest:
+        return
+    scored.to_csv(TEAMS_DIR / f"{season}Metrics.csv", **CSV_KW)
+    for team, group in scored.round(3).groupby("Team"):
+        group.drop(columns=["Team"]).to_csv(TEAMS_DIR / f"{team}.csv", **CSV_KW)
+
+
+def write_combined() -> None:
+    frames = []
+    for path in sorted(METRICS_DIR.glob("[0-9][0-9][0-9][0-9]Metrics.csv")):
+        frames.append(pd.read_csv(path).assign(Season=int(path.name[:4])))
+    combined = pd.concat(frames)
+    combined[["Player", "Season", "Pos", *METRIC_COLUMNS]].to_csv(
+        METRICS_DIR / "AllPlayersMetrics.csv", **CSV_KW)
+    print(f"AllPlayersMetrics.csv: seasons {[int(f['Season'].iat[0]) for f in frames]}")
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--season", type=int, nargs="+", default=[dt.date.today().year],
+                   help="season year(s); default: current calendar year")
+    p.add_argument("--min-minutes", type=float, default=0,
+                   help="drop players below this many total minutes (default 0 = keep all). "
+                        "Applies to every metrics file written, including AllPlayersMetrics.csv")
+    p.add_argument("--from-raw", action="store_true",
+                   help="skip the network; rebuild from data/Raw")
+    p.add_argument("--refresh", action="store_true", help="ignore the page cache")
+    p.add_argument("--cache-ttl", type=float, default=30,
+                   help="minutes a cached page is reused (default 30)")
+    p.add_argument("--delay", type=float, default=4,
+                   help="seconds to wait between requests (default 4)")
+    args = p.parse_args(argv)
+
+    for d in (RAW_DIR, CLEAN_DIR, METRICS_DIR, TEAMS_DIR):
+        d.mkdir(parents=True, exist_ok=True)
+
+    seasons = sorted(set(args.season))
+    latest = max(seasons)
+    for i, season in enumerate(seasons):
+        if i and not args.from_raw:
+            time.sleep(args.delay)
+        scored = build_season(season, args.min_minutes, args.from_raw,
+                              args.cache_ttl, args.refresh)
+        write_outputs(season, scored, is_latest=(season == latest))
+    write_combined()
+    if not args.from_raw:
+        (METRICS_DIR / "last_updated.txt").write_text(
+            dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

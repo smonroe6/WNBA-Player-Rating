@@ -78,3 +78,74 @@ test("position letters become words", () => {
   assert.strictEqual(D.posName(""), "");
   assert.strictEqual(D.posName("X"), "X");
 });
+
+const rows2026 = () => D.joinSeason(load("data/Metrics/2026Metrics.csv"), load("data/Cleaned/2026Data.csv"));
+
+test("per-game numbers are totals divided by games, and 0 when no games", () => {
+  const w = rows2026().find((r) => r.Player === "A'ja Wilson");
+  assert.strictEqual(w.G, 41);
+  assert.ok(Math.abs(w.PPG - 1073 / 41) < 1e-9);
+  assert.ok(Math.abs(w.MPG - 1311 / 41) < 1e-9);
+  const z = D.joinSeason([{ Player: "X", WNBAPER: 1 }], [{ Player: "X", Team: "A", G: 0, MP: 0 }])[0];
+  assert.strictEqual(z.PPG, 0);
+});
+
+test("search ignores case and accents and matches part of a name", () => {
+  const rows = [{ Player: "Dorka Juhász", Team: "CON", MP: 500 }, { Player: "Kelsey Mitchell", Team: "IND", MP: 500 }];
+  assert.deepStrictEqual(D.filterRows(rows, { query: "juhasz" }).map((r) => r.Player), ["Dorka Juhász"]);
+  assert.deepStrictEqual(D.filterRows(rows, { query: "MITCH" }).map((r) => r.Player), ["Kelsey Mitchell"]);
+  assert.strictEqual(D.filterRows(rows, { query: "zzz" }).length, 0);
+  assert.strictEqual(D.filterRows(rows, { query: "  " }).length, 2);
+});
+
+test("filters combine: team, minutes and search", () => {
+  const rows = rows2026();
+  const min = D.minMinutes(rows);
+  assert.strictEqual(D.filterRows(rows, {}).length, 238);
+  assert.strictEqual(D.filterRows(rows, { minMP: min }).length, 152);
+  assert.strictEqual(D.filterRows(rows, { minMP: D.minMinutes(rows, 0.5) }).length, rows.filter((r) => r.MP >= 154).length);
+  const lva = D.filterRows(rows, { team: "LVA" });
+  assert.ok(lva.length > 5 && lva.every((r) => r.Team === "LVA"));
+  const lvaQ = D.filterRows(rows, { team: "LVA", minMP: min });
+  assert.ok(lvaQ.length < lva.length && lvaQ.every((r) => r.MP >= min));
+  assert.deepStrictEqual(D.filterRows(rows, { team: "LVA", minMP: min, query: "wilson" }).map((r) => r.Player), ["A'ja Wilson"]);
+  const tot = D.filterRows(rows, { team: "TOT" });
+  assert.ok(tot.length > 0 && tot.every((r) => r.Team === "TOT"));
+});
+
+test("sorting: numbers high to low, words A to Z, ties by name, original untouched", () => {
+  const rows = [{ Player: "B", Team: "LVA", G: 5, X: 2 }, { Player: "A", Team: "ATL", G: 5, X: 2 }, { Player: "C", Team: "IND", G: 9, X: 1 }];
+  assert.deepStrictEqual(D.sortRows(rows, "G", "desc").map((r) => r.Player), ["C", "A", "B"]);
+  assert.deepStrictEqual(D.sortRows(rows, "G", "asc").map((r) => r.Player), ["A", "B", "C"]);
+  assert.deepStrictEqual(D.sortRows(rows, "Team", "asc").map((r) => r.Team), ["ATL", "IND", "LVA"]);
+  assert.deepStrictEqual(D.sortRows(rows, "Player", "desc").map((r) => r.Player), ["C", "B", "A"]);
+  assert.deepStrictEqual(rows.map((r) => r.Player), ["B", "A", "C"]);
+  assert.strictEqual(D.defaultDir("Player"), "asc");
+  assert.strictEqual(D.defaultDir("WNBAPER"), "desc");
+});
+
+test("default 2026 view: sorted by WNBA PER, Wilson first, 152 rows", () => {
+  const rows = rows2026();
+  const v = D.sortRows(D.filterRows(rows, { minMP: D.minMinutes(rows) }), "WNBAPER", "desc");
+  assert.strictEqual(v.length, 152);
+  assert.strictEqual(v[0].Player, "A'ja Wilson");
+  assert.ok(v.every((r, i) => i === 0 || v[i - 1].WNBAPER >= r.WNBAPER));
+});
+
+test("all four seasons have data that joins and yields a sensible minimum", () => {
+  for (const y of [2023, 2024, 2025, 2026]) {
+    const rows = D.joinSeason(load(`data/Metrics/${y}Metrics.csv`), load(`data/Cleaned/${y}Data.csv`));
+    assert.ok(rows.length > 100, y + " rows");
+    const names = new Set(load(`data/Cleaned/${y}Data.csv`).map((r) => r.Player));
+    assert.deepStrictEqual(rows.filter((r) => !names.has(r.Player)).map((r) => r.Player), [], y + " unjoined");
+    const min = D.minMinutes(rows);
+    assert.ok(min > 150 && min < 330, y + " min " + min);
+    assert.ok(D.filterRows(rows, { minMP: min }).length > 80, y + " qualified");
+  }
+});
+
+test("players with no rating (zero minutes) sort last in both directions", () => {
+  const rows = [{ Player: "A", WNBAPER: "" }, { Player: "B", WNBAPER: 5 }, { Player: "C", WNBAPER: 9 }];
+  assert.deepStrictEqual(D.sortRows(rows, "WNBAPER", "desc").map((r) => r.Player), ["C", "B", "A"]);
+  assert.deepStrictEqual(D.sortRows(rows, "WNBAPER", "asc").map((r) => r.Player), ["B", "C", "A"]);
+});

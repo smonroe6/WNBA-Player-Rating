@@ -174,3 +174,38 @@ footer a{display:inline-block;padding:4px 0}
 h1,h2,h3{overflow-wrap:break-word}
 
 main:focus{outline:none}
+
+/* Players table */
+.count{margin:0 0 10px;color:var(--muted);font-size:.9375rem}
+.tablewrap{max-height:min(78vh,900px)}
+.tablewrap table{border-collapse:separate;border-spacing:0;min-width:980px}
+.tablewrap th,.tablewrap td{text-align:right;border-bottom:1px solid var(--line)}
+.tablewrap th.txt,.tablewrap td.txt,.tablewrap th.c-rk,.tablewrap td.c-rk{text-align:left}
+.tablewrap tbody tr{border-bottom:0}
+.tablewrap thead th{position:sticky;top:0;z-index:3;background:#fff;border-bottom:2px solid var(--ink);padding:0 14px;white-space:nowrap}
+.tablewrap thead th button{min-height:48px}
+.tablewrap thead th[aria-sort]{background:var(--teal-l);color:var(--ink)}
+.tablewrap thead th[aria-sort] button{font-weight:800}
+.tablewrap thead th[aria-sort="descending"]::after{content:""}
+.tablewrap thead th[aria-sort] button::after{content:" ▾";font-size:.9em}
+.tablewrap thead th[aria-sort="ascending"] button::after{content:" ▴"}
+th.c-rk,td.c-rk{position:sticky;left:0;z-index:2;width:56px;min-width:56px;background:#fff;color:var(--muted)}
+th.c-pl,td.c-pl{position:sticky;left:56px;z-index:2;background:#fff;min-width:170px;box-shadow:1px 0 0 var(--line)}
+thead th.c-rk{z-index:5} thead th.c-pl{z-index:5}
+tbody tr:hover td{background:#f1f9f9} tbody tr:hover td.c-rk,tbody tr:hover td.c-pl{background:#f1f9f9}
+.tablewrap td.main{background:rgba(0,121,131,.06)} .tablewrap tbody tr:hover td.main{background:#e4f3f3}
+.note{align-items:baseline}
+.btn.ghost{color:var(--ink);border-color:var(--teal-d)} .hero .btn.ghost,.board .btn.ghost{color:#fff;border-color:#8cc4c8}
+.status .btn{margin-top:12px}
+/* Filters: compact on phones (season and team share a row) */
+@media(max-width:600px){
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0 12px}
+  .controls .field:nth-child(n+3){grid-column:1/-1}
+  .field input,.field select{min-width:0;width:100%}
+}
+/* Phones: drop the row-number column so the sticky name column leaves room for the numbers */
+@media(max-width:600px){
+  th.c-rk,td.c-rk{display:none}
+  th.c-pl,td.c-pl{left:0;min-width:130px}
+  .tablewrap th,.tablewrap td{padding-left:10px;padding-right:10px}
+}

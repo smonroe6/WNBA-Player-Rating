@@ -82,12 +82,48 @@
     totals.forEach(function (t) { by[t.Player] = t; });
     return metrics.map(function (m) {
       var t = by[m.Player] || {};
+      var g = t.G || 0;
       return Object.assign({}, m, {
-        Team: t.Team || "", G: t.G || 0, MP: t.MP || 0,
-        PTS: t.PTS || 0, TRB: t.TRB || 0, AST: t.AST || 0
+        Team: t.Team || "", G: g, MP: t.MP || 0,
+        PTS: t.PTS || 0, TRB: t.TRB || 0, AST: t.AST || 0,
+        MPG: g ? (t.MP || 0) / g : 0, PPG: g ? (t.PTS || 0) / g : 0,
+        RPG: g ? (t.TRB || 0) / g : 0, APG: g ? (t.AST || 0) / g : 0
       });
     });
   }
+
+  // Lower-case, accent-free text for forgiving name search ("Juhasz" finds "Juhász").
+  function norm(str) {
+    return String(str).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  }
+
+  // opts: { team: "LVA" | "all", minMP: number, query: string }
+  function filterRows(rows, opts) {
+    opts = opts || {};
+    var q = norm(opts.query || "");
+    return rows.filter(function (r) {
+      if (opts.team && opts.team !== "all" && r.Team !== opts.team) return false;
+      if (opts.minMP && r.MP < opts.minMP) return false;
+      if (q && norm(r.Player).indexOf(q) === -1) return false;
+      return true;
+    });
+  }
+
+  // Sort a copy. Text columns compare as words (Team by its full name); ties fall back to player name.
+  function sortRows(rows, key, dir) {
+    var sign = dir === "asc" ? 1 : -1;
+    return rows.slice().sort(function (a, b) {
+      var x = key === "Team" ? teamName(a.Team) : a[key], y = key === "Team" ? teamName(b.Team) : b[key];
+      var nx = typeof x === "number", ny = typeof y === "number";
+      // players with no rating (zero minutes) always sort last, in either direction
+      if (key !== "Player" && key !== "Pos" && key !== "Team" && nx !== ny) return nx ? -1 : 1;
+      var c = (nx && ny) ? x - y : String(x).localeCompare(String(y));
+      return c !== 0 ? c * sign : a.Player.localeCompare(b.Player);
+    });
+  }
+
+  // Columns that start ascending on first click (words); numbers start descending (best first).
+  function defaultDir(key) { return key === "Player" || key === "Pos" || key === "Team" ? "asc" : "desc"; }
 
   function topBy(rows, metric, n, minMP) {
     return rows
@@ -99,7 +135,8 @@
   var api = {
     TEAMS: TEAMS, METRICS: METRICS, MINUTES_PER_TEAM_GAME: MINUTES_PER_TEAM_GAME, FIRST_SEASON: FIRST_SEASON,
     teamName: teamName, posName: posName, median: median, teamGames: teamGames, leagueGames: leagueGames,
-    minMinutes: minMinutes, joinSeason: joinSeason, topBy: topBy
+    minMinutes: minMinutes, joinSeason: joinSeason, topBy: topBy,
+    norm: norm, filterRows: filterRows, sortRows: sortRows, defaultDir: defaultDir
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document === "undefined") return;

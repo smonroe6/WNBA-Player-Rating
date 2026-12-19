@@ -56,19 +56,21 @@ def fetch_html(season: int, cache_ttl_min: float, retries: int = 4,
 
     last_err = None
     for attempt in range(1, retries + 1):
+        wait = 5 * 2 ** attempt
         try:
             resp = requests.get(URL.format(season=season),
                                 headers={"User-Agent": USER_AGENT}, timeout=30)
             if resp.status_code in (429, 500, 502, 503, 504):
-                wait = int(resp.headers.get("Retry-After", 0) or 0) or 5 * 2 ** attempt
-                raise requests.HTTPError(f"HTTP {resp.status_code}; retry in {wait}s")
+                retry_after = resp.headers.get("Retry-After", "")
+                if retry_after.isdigit():       # honor the server's requested pause
+                    wait = max(wait, int(retry_after))
+                raise requests.HTTPError(f"HTTP {resp.status_code}")
             resp.raise_for_status()
             cache.write_text(resp.text, encoding="utf-8")
             return resp.text
         except requests.RequestException as err:
             last_err = err
             if attempt < retries:
-                wait = 5 * 2 ** attempt
                 print(f"  attempt {attempt} failed ({err}); sleeping {wait}s")
                 time.sleep(wait)
     raise RuntimeError(f"Could not fetch season {season}: {last_err}")
@@ -169,7 +171,8 @@ def main(argv=None) -> int:
     p.add_argument("--season", type=int, nargs="+", default=[dt.date.today().year],
                    help="season year(s); default: current calendar year")
     p.add_argument("--min-minutes", type=float, default=0,
-                   help="drop players below this many total minutes (default 0 = keep all)")
+                   help="drop players below this many total minutes (default 0 = keep all). "
+                        "Applies to every metrics file written, including AllPlayersMetrics.csv")
     p.add_argument("--from-raw", action="store_true",
                    help="skip the network; rebuild from data/Raw")
     p.add_argument("--refresh", action="store_true", help="ignore the page cache")

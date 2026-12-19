@@ -1,0 +1,74 @@
+import pandas as pd
+import pytest
+
+import metrics
+from pipeline import clean
+
+
+@pytest.fixture
+def row():
+    return pd.DataFrame([{
+        "G": 10, "MP": 300, "FG": 50, "FGA": 100, "FT": 20, "FTA": 25,
+        "ORB": 10, "DRB": 30, "TRB": 40, "AST": 40, "STL": 10, "BLK": 5,
+        "TOV": 15, "PF": 20, "PTS": 140,
+    }])
+
+
+def test_efficiency(row):
+    # (140+40+40+10-15-50-5)/10
+    assert metrics.efficiency(row)[0] == pytest.approx(16.0)
+
+
+def test_win_score(row):
+    # (140+40+10+20+2.5-100-15-12.5-10)/10
+    assert metrics.win_score(row)[0] == pytest.approx(7.5)
+
+
+def test_per_matches_hand_calculation(row):
+    nba = 0.68 + (26.77*50 - 35.58*100 + 26.32*20 - 25.47*25 + 42.74*10 + 11.45*30
+                  + 29.7*40 + 47.3*10 + 38*5 - 47.9*15 - 18.8*20 + 41.1*140) / 300
+    wnba = 0.3289 + (53.35*50 - 29.28*100 + 15.27*20 - 25.34*25 + 47.72*10 + 10.95*30
+                     + 31.61*40 + 50.72*10 + 50.68*5 - 45.88*15 - 61.23*20 + 41.1*140) / 300
+    assert metrics.nba_per(row)[0] == pytest.approx(nba)
+    assert metrics.wnba_per(row)[0] == pytest.approx(wnba)
+
+
+def test_min_minutes_filter(row):
+    small = row.assign(MP=3)
+    both = pd.concat([row, small], ignore_index=True)
+    assert len(metrics.add_metrics(both)) == 2
+    assert len(metrics.add_metrics(both, min_minutes=100)) == 1
+
+
+def test_missing_columns_raise(row):
+    with pytest.raises(ValueError):
+        metrics.add_metrics(row.drop(columns=["BLK"]))
+
+
+def _raw():
+    cols = ["Player", "Team", "Pos", "G", "MP", "G.1", "GS", "MP.1", "FG", "FGA", "FT",
+            "FTA", "ORB", "TRB", "AST", "STL", "BLK", "TOV", "PF", "PTS"]
+    def r(name, team, g=10):
+        return [name, team, "G", g, 300, g, 5, 300, 50, 100, 20, 25, 10, 40, 40, 10, 5, 15, 20, 140]
+    rows = [r("A", "TOT"), r("A", "SEA"), r("A", "LVA"), r("B", "NYL"),
+            cols, r("B", "NYL")]  # repeated header row + exact duplicate
+    return pd.DataFrame(rows, columns=cols).astype(object)
+
+
+def test_clean_keeps_tot_and_single_team_only():
+    out = clean(_raw())
+    assert sorted(out["Player"]) == ["A", "B"]
+    assert out.loc[out["Player"] == "A", "Team"].iat[0] == "TOT"
+    assert "G.1" not in out and "MP.1" not in out
+    assert list(out.columns).index("DRB") == list(out.columns).index("TRB") - 1
+    assert (out["DRB"] == 30).all()
+
+
+def test_clean_survives_missing_duplicate_columns():
+    out = clean(_raw().drop(columns=["G.1", "MP.1"]))
+    assert len(out) == 2
+
+
+def test_clean_rejects_layout_change():
+    with pytest.raises(ValueError):
+        clean(_raw().drop(columns=["STL"]))

@@ -20,24 +20,19 @@ jobs:
           persist-credentials: true
 
       - name: 🐍 Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: "3.x"
 
       - name: 📦 Install dependencies
-        run: pip install pandas jupyter lxml
+        run: pip install -r requirements.txt
 
-      - name: 📊 Run CurrentSeason.ipynb
-        run: |
-          jupyter nbconvert --to notebook --execute notebooks/CurrentSeason.ipynb --output CurrentSeason.ipynb
-          sync
-      - name: 🕒 Update last_updated.txt
-        run: |
-          date -u +"%Y-%m-%dT%H:%M:%SZ" > data/Metrics/last_updated.txt
+      - name: 📊 Run pipeline (current season; also writes last_updated.txt)
+        run: python pipeline.py
 
       - name: 📤 Commit and push updated CSVs
         run: |
           git config --global user.email "sdmonroe1999@gmail.com"
           git config --global user.name "GitHub Actions Bot"
-          git add data/Metrics/*.csv data/Metrics/last_updated.txt
+          git add data
           git diff --cached --quiet || (git commit -m "📈 Auto-update WNBA metrics" && git push)

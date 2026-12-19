@@ -34,18 +34,18 @@ View metrics by season:
 📁 data/
  ├── Raw/        → Unmodified data scraped from Basketball-Reference
  ├── Cleaned/    → Filtered to remove duplicates and keep "TOT" rows only
- └── Metrics/    → Final metrics by player and year (2023–2025)
+ └── Metrics/    → Final metrics by player and year (2023–present), plus
+                   AllPlayersMetrics.csv and per-team files for the current season
 
-📁 notebooks/
- ├── scrape.ipynb     → Scrapes WNBA player totals
- └── Metrics.ipynb    → Calculates Efficiency, Win Score, and PER
-
-README.md
+metrics.py       → The four metric formulas (single source of truth)
+pipeline.py      → Scrape → clean → metrics → team splits → combined file
+tests/           → Unit tests for the formulas and cleaning
+requirements.txt
 ```
 
 ## 📈 Metrics Explained
 
-All metrics are computed per game (or per minute for PER), and adjusted to remove duplicate entries for multi-team players.
+Formulas live in [`metrics.py`](metrics.py). All metrics are computed per game (or per minute for PER), and adjusted to remove duplicate entries for multi-team players.
 
 ### 🔹 1. Efficiency
 
@@ -84,24 +84,39 @@ cd WNBA-Player-Rating
 
 ### 2. Install dependencies
 
-Only pandas is required:  
-pip install pandas
+pip install -r requirements.txt
 
-### 3. Run the notebooks
+(pandas, lxml for `read_html`, requests, and pytest for the tests.)
 
-notebooks/scrape.ipynb → Fetches and saves raw season totals
+### 3. Run the pipeline
 
-notebooks/Metrics.ipynb → Cleans data, calculates all three metrics, and saves to CSV
+python pipeline.py                      # current calendar year
+python pipeline.py --season 2026        # a specific season
+python pipeline.py --season 2025 2026   # several seasons
+python pipeline.py --season 2026 --from-raw   # rebuild from data/Raw, no network
+python pipeline.py --season 2026 --min-minutes 100
+
+A new season needs no code edits. Pages are cached in `data/.cache` for 30 minutes
+(`--refresh` to bypass), requests retry with backoff, and the scraper checks that the
+expected columns are present. `--min-minutes` drops small-sample players (per-minute
+metrics such as PER otherwise rank a 3-game player above real starters); the default
+keeps everyone so the published tables are unchanged.
+
+### 4. Test
+
+python -m pytest
 
 ## ✅ Future Enhancements
 
 Add per-possession and pace-adjusted stats
 
+Publish a minimum-minutes default on the site tables
+
 Visualize trends with Tableau or Streamlit
 
 Create player career summaries
 
-Automate scraping for real-time updates during the season
+Enable the scheduled refresh in `.github/workflows/update-metrics.yml` (the cron is currently commented out)
 
 ## 🤝 Connect
 

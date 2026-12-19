@@ -1,5 +1,5 @@
 // mockup-only palette picker
-(function(){var T=[["court","Court teal"],["sting","Charlotte homage"],["indigo","Indigo"],["forest","Forest"],["slate","Slate + orange"]];
+(function(){var T=[["court","Court teal"],["sting97","Sting 1997–2003"],["sting04","Sting 2004–06"],["indigo","Indigo"],["forest","Forest"],["slate","Slate + orange"]];
 var cur=(location.hash.match(/theme=(\w+)/)||[])[1]||(function(){try{return localStorage.getItem("mockTheme")}catch(e){}})()||(location.hash.match(/theme=(\w+)/)||[])[1]||"court";
 function set(t){cur=t;if(t==="court")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",t);try{localStorage.setItem("mockTheme",t)}catch(e){}
 document.querySelectorAll(".pal button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.t===t)})}

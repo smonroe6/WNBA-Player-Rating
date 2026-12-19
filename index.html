@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WNBA Player Rating: ratings for every player</title>
+<meta name="description" content="Four ways to rate every WNBA player, calculated from public box scores: WNBA PER, NBA PER, Win Score and Efficiency. Browse by season, team or player.">
+<meta property="og:title" content="WNBA Player Rating">
+<meta property="og:description" content="Four ways to rate every WNBA player, calculated from public box scores.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body data-nav="">
+<script src="assets/site.js"></script>
+<script src="assets/data.js"></script>
+<main>
+  <section class="hero" aria-labelledby="page-title">
+    <div class="wrap hero-grid">
+      <div>
+        <h1 id="page-title">Rate every player in the W.</h1>
+        <p class="lede">Four ways to measure impact, calculated from box scores and refreshed through the season. Pick a metric, find a player, compare years.</p>
+        <div class="btnrow">
+          <a class="btn primary" id="browse" href="players.html">Browse all players</a>
+          <a class="btn ghost" href="#method">How the ratings work</a>
+        </div>
+      </div>
+      <div class="board" role="group" aria-labelledby="board-title">
+        <div class="board-head">
+          <h2 id="board-title">Season leaders</h2>
+          <div class="seg" role="group" aria-label="Rank players by" id="metric-buttons"></div>
+        </div>
+        <div id="board-body"><p class="status">Loading the leaders…</p></div>
+        <noscript><p class="status">The leaderboard needs JavaScript. You can read the raw numbers in the <a href="https://github.com/smonroe6/WNBA-Player-Rating/tree/main/data/Metrics">data files on GitHub</a>.</p></noscript>
+        <div class="board-foot">
+          <span id="board-note"></span>
+          <a href="players.html" id="full-table">See the full table</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="method" aria-labelledby="method-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2 id="method-title">Four ratings, one scoreboard</h2>
+          <p>Each rating turns a player's box score into one number. They weigh things differently, so they sometimes disagree. That is useful, so the site shows all four.</p>
+        </div>
+        <a href="R/NBAVsWNBA.html">See how the WNBA weights were fit</a>
+      </div>
+      <div class="metrics">
+        <article class="mcard feat">
+          <span class="tag">Main rating</span>
+          <h3>WNBA PER</h3>
+          <p>Credit for points, rebounds, assists, steals and blocks, minus charges for misses, turnovers and fouls, for each minute on the floor. The weights were fit to WNBA play.</p>
+          <details><summary>Show the formula</summary>
+            <code>0.3289 + (1 ÷ MP) × [53.35 FG − 29.28 FGA + 15.27 FT − 25.34 FTA + 47.72 ORB + 10.95 DRB + 31.61 AST + 50.72 STL + 50.68 BLK − 45.88 TOV − 61.23 PF + 41.10 PTS]</code></details>
+        </article>
+        <article class="mcard">
+          <h3>NBA PER</h3>
+          <p>The same idea with weights modeled on the NBA. Comparing it with WNBA PER shows how much the league's style changes a player's score.</p>
+          <details><summary>Show the formula</summary>
+            <code>0.68 + (1 ÷ MP) × [26.77 FG − 35.58 FGA + 26.32 FT − 25.47 FTA + 42.74 ORB + 11.45 DRB + 29.70 AST + 47.30 STL + 38.00 BLK − 47.90 TOV − 18.80 PF + 41.10 PTS]</code></details>
+        </article>
+        <article class="mcard">
+          <h3>Win Score</h3>
+          <p>Adds up a player's good plays and subtracts missed shots, turnovers and fouls. It is averaged per game.</p>
+          <details><summary>Show the formula</summary>
+            <code>(PTS + TRB + STL + ½ AST + ½ BLK − FGA − TOV − ½ FTA − ½ PF) ÷ G</code></details>
+        </article>
+        <article class="mcard">
+          <h3>Efficiency</h3>
+          <p>The simplest of the four: what a player produces, minus the shots they miss and the turnovers they commit, per game.</p>
+          <details><summary>Show the formula</summary>
+            <code>(PTS + TRB + AST + STL − TOV − missed FG − missed FT) ÷ G</code></details>
+        </article>
+      </div>
+
+      <div class="explain" style="margin-top:36px">
+        <h3 style="font-size:1.35rem;font-stretch:80%;font-weight:750;margin-bottom:10px">Who counts as a leader</h3>
+        <p>To be ranked on the leaderboard, a player needs at least 7 minutes for every game their team has played. A three-game cameo can post a huge per-minute number, and this keeps that from topping the list. The bar rises as the season goes on. You can lower it on the players page.</p>
+        <dl class="glossary" aria-label="Stat abbreviations">
+          <div><dt>PTS</dt><dd>points</dd></div><div><dt>TRB</dt><dd>total rebounds</dd></div>
+          <div><dt>ORB</dt><dd>offensive rebounds</dd></div><div><dt>DRB</dt><dd>defensive rebounds</dd></div>
+          <div><dt>AST</dt><dd>assists</dd></div><div><dt>STL</dt><dd>steals</dd></div>
+          <div><dt>BLK</dt><dd>blocks</dd></div><div><dt>TOV</dt><dd>turnovers</dd></div>
+          <div><dt>PF</dt><dd>personal fouls</dd></div><div><dt>FG</dt><dd>field goals made</dd></div>
+          <div><dt>FGA</dt><dd>field goals attempted</dd></div><div><dt>FT</dt><dd>free throws made</dd></div>
+          <div><dt>FTA</dt><dd>free throws attempted</dd></div><div><dt>MP</dt><dd>minutes played</dd></div>
+          <div><dt>G</dt><dd>games played</dd></div><div><dt>PER</dt><dd>player efficiency rating</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" style="padding-top:0" aria-labelledby="seasons-title">
+    <div class="wrap">
+      <div class="sec-head"><div><h2 id="seasons-title">Seasons</h2><p>Every player's ratings for each season since 2023.</p></div></div>
+      <nav aria-label="Seasons"><div class="seasons" id="seasons"><p class="status" style="padding:0">Loading seasons…</p></div></nav>
+    </div>
+  </section>
+
+  <section class="block" id="teams" style="padding-top:0" aria-labelledby="teams-title">
+    <div class="wrap">
+      <div class="sec-head"><div><h2 id="teams-title">Teams</h2><p>Every roster, ranked by rating.</p></div></div>
+      <nav aria-label="Teams"><div class="teams" id="team-grid"></div></nav>
+    </div>
+  </section>
+</main>
+<script src="assets/home.js"></script>
+</body>
+</html>

@@ -146,3 +146,31 @@ td a:hover{text-decoration-thickness:2px}
 @media(max-width:400px){.brand{font-size:1.1rem}.hero h1{font-size:2.4rem}.rows li{grid-template-columns:28px minmax(0,1fr) 50px;gap:8px}}
 /* Windows High Contrast / forced colors: bars and chips are painted with backgrounds, so keep them visible */
 @media(forced-colors:active){.bar i{background:Highlight;forced-color-adjust:none}.bar{border:1px solid CanvasText}.team b,.avatar{border:1px solid CanvasText}.btn.primary,.seg button[aria-pressed=true]{border:2px solid CanvasText}}
+
+/* Home page additions */
+.rows .nm a{color:#fff;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.5)}
+.rows .nm a:hover{text-decoration-color:#fff;text-decoration-thickness:2px}
+.hero .status,.board .status{color:var(--mute-d)}
+.board-foot .updated{display:block}
+.mcard details{font-size:.9375rem}
+.mcard summary{cursor:pointer;color:var(--teal-d);font-weight:600;min-height:44px;display:flex;align-items:center}
+.mcard details code{margin-top:8px}
+.mcard .def{color:var(--muted);font-size:.875rem;margin:8px 0 0}
+.explain{max-width:68ch;color:var(--ink)}
+.explain p{margin:0 0 12px}
+.glossary{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 24px;margin:16px 0 0;padding:0;font-size:.9375rem}
+.glossary div{display:flex;gap:8px}.glossary dt{font-weight:700;min-width:3.2em}.glossary dd{margin:0;color:var(--muted)}
+
+/* Comfortable click areas for text links in lists and the footer */
+.rows .nm a{display:inline-block;padding:3px 0}
+.board-foot a{display:inline-flex;align-items:center;min-height:32px}
+footer a{display:inline-block;padding:4px 0}
+
+/* Reflow: let grid children shrink and the metric buttons wrap (320px / 400% zoom) */
+.hero-grid>*,.grid2>*,.metrics>*{min-width:0}
+@media(max-width:900px){.hero-grid,.grid2{grid-template-columns:minmax(0,1fr)}}
+.seg{display:flex;flex-wrap:wrap;max-width:100%}
+.seg button{white-space:nowrap}
+h1,h2,h3{overflow-wrap:break-word}
+
+main:focus{outline:none}

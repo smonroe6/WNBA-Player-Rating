@@ -1,0 +1,137 @@
+/* League data helpers: team list, season loading, minutes qualifier.
+ * Pure functions are tested in Node (tests/site/data.test.js). */
+(function (root) {
+  "use strict";
+
+  // The 15 teams in the current season data. Chips show the 3-letter code; names are for people.
+  var TEAMS = [
+    { code: "ATL", place: "Atlanta", nick: "Dream" },
+    { code: "CHI", place: "Chicago", nick: "Sky" },
+    { code: "CON", place: "Connecticut", nick: "Sun" },
+    { code: "DAL", place: "Dallas", nick: "Wings" },
+    { code: "GSV", place: "Golden State", nick: "Valkyries" },
+    { code: "IND", place: "Indiana", nick: "Fever" },
+    { code: "LAS", place: "Los Angeles", nick: "Sparks" },
+    { code: "LVA", place: "Las Vegas", nick: "Aces" },
+    { code: "MIN", place: "Minnesota", nick: "Lynx" },
+    { code: "NYL", place: "New York", nick: "Liberty" },
+    { code: "PHO", place: "Phoenix", nick: "Mercury" },
+    { code: "POR", place: "Portland", nick: "Fire" },
+    { code: "SEA", place: "Seattle", nick: "Storm" },
+    { code: "TOR", place: "Toronto", nick: "Tempo" },
+    { code: "WAS", place: "Washington", nick: "Mystics" }
+  ];
+
+  var METRICS = [
+    { key: "WNBAPER", label: "WNBA PER" },
+    { key: "NBAPER", label: "NBA PER" },
+    { key: "WinScore", label: "Win Score" },
+    { key: "Efficiency", label: "Efficiency" }
+  ];
+
+  var MINUTES_PER_TEAM_GAME = 7;
+  var FIRST_SEASON = 2023;
+
+  function teamName(code) {
+    for (var i = 0; i < TEAMS.length; i++) if (TEAMS[i].code === code) return TEAMS[i].place + " " + TEAMS[i].nick;
+    return code === "TOT" ? "Multiple teams" : code;
+  }
+
+  // "F-C" -> "Forward-Center" (the data uses single letters)
+  var POS = { G: "Guard", F: "Forward", C: "Center" };
+  function posName(pos) {
+    if (!pos) return "";
+    return String(pos).split("-").map(function (p) { return POS[p] || p; }).join("-");
+  }
+
+  function median(nums) {
+    var a = nums.slice().sort(function (x, y) { return x - y; });
+    if (!a.length) return 0;
+    var m = Math.floor(a.length / 2);
+    return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+  }
+
+  // Games each team has played so far: the most games any one of its players has appeared in.
+  // Players who were traded appear once under "TOT" and are not counted here.
+  function teamGames(rows) {
+    var byTeam = {};
+    rows.forEach(function (r) {
+      if (!r.Team || r.Team === "TOT" || !(r.G > 0)) return;
+      if (!(byTeam[r.Team] >= r.G)) byTeam[r.Team] = r.G;
+    });
+    return byTeam;
+  }
+
+  // The standard games-played figure for the league: the median across teams, so one
+  // postponed game does not move it.
+  function leagueGames(rows) {
+    var g = teamGames(rows);
+    return median(Object.keys(g).map(function (k) { return g[k]; }));
+  }
+
+  // Minimum minutes to qualify: 7 per team game played so far. `share` scales it
+  // (1 = qualified, 0.5 = relaxed, 0 = everyone).
+  function minMinutes(rows, share) {
+    share = share === undefined ? 1 : share;
+    return Math.round(leagueGames(rows) * MINUTES_PER_TEAM_GAME * share);
+  }
+
+  // Join metric rows with season totals (team, games, minutes) by player name.
+  function joinSeason(metrics, totals) {
+    var by = {};
+    totals.forEach(function (t) { by[t.Player] = t; });
+    return metrics.map(function (m) {
+      var t = by[m.Player] || {};
+      return Object.assign({}, m, {
+        Team: t.Team || "", G: t.G || 0, MP: t.MP || 0,
+        PTS: t.PTS || 0, TRB: t.TRB || 0, AST: t.AST || 0
+      });
+    });
+  }
+
+  function topBy(rows, metric, n, minMP) {
+    return rows
+      .filter(function (r) { return r.MP >= minMP && typeof r[metric] === "number"; })
+      .sort(function (a, b) { return b[metric] - a[metric]; })
+      .slice(0, n);
+  }
+
+  var api = {
+    TEAMS: TEAMS, METRICS: METRICS, MINUTES_PER_TEAM_GAME: MINUTES_PER_TEAM_GAME, FIRST_SEASON: FIRST_SEASON,
+    teamName: teamName, posName: posName, median: median, teamGames: teamGames, leagueGames: leagueGames,
+    minMinutes: minMinutes, joinSeason: joinSeason, topBy: topBy
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof document === "undefined") return;
+
+  /* ---------- browser only (needs Site from site.js) ---------- */
+
+  // Load one season: metrics joined with team, games and minutes from the cleaned totals.
+  function loadSeason(year) {
+    return Promise.all([
+      Site.loadCSV("data/Metrics/" + year + "Metrics.csv"),
+      Site.loadCSV("data/Cleaned/" + year + "Data.csv")
+    ]).then(function (r) {
+      var rows = joinSeason(r[0].rows, r[1].rows);
+      return { season: year, rows: rows, games: leagueGames(rows) };
+    });
+  }
+
+  // The newest season that has data files, trying this year first and stepping back.
+  function loadLatestSeason() {
+    var year = new Date().getFullYear();
+    function attempt(y) {
+      if (y < FIRST_SEASON) return Promise.reject(new Error("No season data found."));
+      return loadSeason(y).catch(function () { return attempt(y - 1); });
+    }
+    return attempt(year);
+  }
+
+  function seasonList(latest) {
+    var out = [];
+    for (var y = latest; y >= FIRST_SEASON; y--) out.push(y);
+    return out;
+  }
+
+  root.Data = Object.assign({}, api, { loadSeason: loadSeason, loadLatestSeason: loadLatestSeason, seasonList: seasonList });
+})(typeof window !== "undefined" ? window : globalThis);

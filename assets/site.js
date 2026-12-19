@@ -142,6 +142,7 @@
   function mountFooter() {
     var main = document.querySelector("main");
     if (main && !main.id) main.id = "main";
+    if (main && !main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1"); // lets the skip link move focus
     document.body.insertAdjacentHTML("beforeend", footerHTML() +
       '<div id="site-live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>');
   }

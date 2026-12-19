@@ -114,8 +114,10 @@ Each phase ends with its "done when" check, a commit of code and this plan toget
 - **Done when:** A'ja Wilson shows four seasons; all 15 current teams load; a bad name/team shows the empty state; the season chart has a text equivalent table and does not rely on color; team and player links have clear names for screen readers (R19-R26 for these pages).
 
 ### Phase 5: Legacy URLs, cleanup, docs (R11, R12, R17)
-- [ ] Redirect stubs for old pages; delete duplicated team/season HTML and unused CSS in `visuals/styles`
-- [ ] README and fix dead notebook link
+- [x] Single `404.html` maps old addresses (`assets/legacy.js`); deleted all of `visuals/` (17 team pages, 4 season pages, 3 nav pages, player page, 15 stylesheets, 16 logo PNGs)
+- [x] README: new links, repo map, how to run the site and JS tests. The dead notebook link was already removed with `index.md` in Phase 2.
+- **Verified (Phase 5):** served the site under `/WNBA-Player-Rating/` with a server that returns `404.html` for missing paths (as Pages does). Season pages, all team pages including PDX to POR, TOT, player page with an apostrophe name, both nav pages and the old MetricsNav land on the right new page; an unknown path shows the "Page not found" page with links. 5 new JS tests (35 total), 8 Python tests pass. `R/NBAVsWNBA.html` is untouched and still present.
+- **Decisions:** the logo PNGs were deleted along with `visuals/` because the new site uses 3-letter chips and they are team trademarks. Not verified: the real GitHub Pages 404 behavior, which can only be checked after merge (the local server imitates it).
 - **Done when:** every old URL listed in README returns a working page or redirect.
 
 ### Phase 6: Quality pass (R13, R15, R18)

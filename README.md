@@ -19,12 +19,15 @@ This project creates a custom WNBA player evaluation system inspired by ESPN's N
 Explore the interactive site here:  
 👉 [https://smonroe6.github.io/WNBA-Player-Rating/](https://smonroe6.github.io/WNBA-Player-Rating/)
 
-View metrics by season:
+Pages: [Teams](https://smonroe6.github.io/WNBA-Player-Rating/team.html) ·
+[Players](https://smonroe6.github.io/WNBA-Player-Rating/players.html) ·
+[How the ratings work](https://smonroe6.github.io/WNBA-Player-Rating/index.html#method).
+Season tables use the format `players.html?season=2025`, team pages `team.html?team=LVA`,
+and player pages `player.html?name=A'ja Wilson`.
 
-- [2023 Metrics Table](https://smonroe6.github.io/WNBA-Player-Rating/visuals/League/2023Metrics.html)
-- [2024 Metrics Table](https://smonroe6.github.io/WNBA-Player-Rating/visuals/League/2024Metrics.html)
-- [2025 Metrics Table](https://smonroe6.github.io/WNBA-Player-Rating/visuals/League/2025Metrics.html)
-- [2026 Metrics Table](https://smonroe6.github.io/WNBA-Player-Rating/visuals/League/2026Metrics.html)
+Links from the earlier version of the site (`visuals/League/2024Metrics.html`,
+`visuals/CurrentSeason/LVA.html`, `visuals/player.html?name=...`) still work: `404.html`
+sends them to the matching new page.
 
 ---
 
@@ -39,9 +42,23 @@ View metrics by season:
 
 metrics.py       → The four metric formulas (single source of truth)
 pipeline.py      → Scrape → clean → metrics → team splits → combined file
-tests/           → Unit tests for the formulas and cleaning
+tests/           → Python tests for the formulas and cleaning; tests/site/ has JavaScript tests
 requirements.txt
+
+index.html       → Home: leaderboard and how the ratings work
+players.html     → Player table with season, team and minutes filters
+player.html      → One player, season by season
+team.html        → One team's roster
+404.html         → Page not found, and redirects for old addresses
+assets/          → site.css, the page scripts, self-hosted fonts, favicon
+R/               → The write-up of how the WNBA PER weights were fit
+docs/            → Design plan and mockups (not published on the site)
 ```
+
+The site is plain HTML, CSS and JavaScript with no build step. It reads the CSV files in
+`data/` in the browser, so a data refresh updates the site without touching any page.
+To run it locally: `python3 -m http.server`, then open http://localhost:8000.
+JavaScript tests: `node --test tests/site/`.
 
 ## 📈 Metrics Explained
 
@@ -109,8 +126,6 @@ python -m pytest
 ## ✅ Future Enhancements
 
 Add per-possession and pace-adjusted stats
-
-Publish a minimum-minutes default on the site tables
 
 Visualize trends with Tableau or Streamlit
 

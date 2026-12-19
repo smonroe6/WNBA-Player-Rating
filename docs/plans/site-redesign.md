@@ -107,11 +107,11 @@ Each phase ends with its "done when" check, a commit of code and this plan toget
 R1 P1 · R2 P1 · R3 P2 · R4 P2,P3 · R5 P2 · R6 P3 · R7 P4 · R8 P4 · R9 P2,P3 · R10 P1,P3 · R11 P5 · R12 P2,P5 · R13 P6 · R14 P1 · R15 P1,P6 · R16 (no work; verified in P6 by diff) · R17 P5 · R18 P6.
 Every requirement appears in at least one phase.
 
-## Open questions for you
+## Decisions so far
 
-1. **Name/branding:** keep "WNBA Player Rating" as the wordmark (descriptive use), or pick a project name of your own?
-2. **Logos:** I propose 3-letter team chips instead of team logos (trademark risk). OK, or keep logos?
-3. **Old URLs:** keep via redirect stubs (my default), or break them for a cleaner repo?
-4. ~~Default minimum minutes~~ Decided: 7 × games played so far (team-games reading recommended; confirm).
-5. **Fonts:** self-host (default), or accept Google Fonts for simplicity?
-6. **Minutes need `Cleaned/` data:** OK for the site to read `data/Cleaned/*.csv` too, or should I add `G`/`MP` to the Metrics CSVs (touches the pipeline, would need your OK)?
+1. **Wordmark:** keep "WNBA Player Rating" for now.
+2. **Team marks:** 3-letter chips, no logos, for now.
+3. **Fonts:** Archivo + Public Sans as mocked. Hosting recommendation: self-host (two variable woff2 files in `assets/fonts/`, roughly 100-150 KB once subset to Latin). Faster (no extra connection to Google), no third-party request, works offline, still free. Costs one folder in the repo. Google Fonts is one line of HTML but adds an external dependency. Pending your OK.
+4. **Minimum minutes:** 7 x games each team has played so far (median across teams), from `data/Cleaned/*.csv`. Pipeline untouched.
+5. **Old URLs / clean repo:** delete the 17 team pages, 4 season pages, nav pages and `visuals/styles`; add one `404.html` that maps old paths to the new pages (GitHub Pages serves it for any missing URL), so old links still land somewhere useful without leaving stub files behind. README gets a short "repo map". Pending your OK.
+6. **Palette:** undecided. `docs/mockups/compare.html` puts Court teal next to a Charlotte-Sting-inspired purple and teal. Colors only, no logos; hex values are approximations. If chosen, the accent used for keyboard focus rings must be re-checked for contrast on white (bright teal is too light there), as part of R13.

@@ -112,6 +112,7 @@ td.main{font-weight:800;color:var(--teal-d)}
 .pagehead a.tl{color:#fff;text-decoration:underline;text-decoration-color:var(--amber);text-underline-offset:3px}
 .pagehead a.tl:hover{color:var(--amber)}
 td a{color:var(--teal-d);font-weight:600;text-decoration:none} td a:hover{text-decoration:underline}
+[data-theme=sting]{--ink:#2b1650;--ink-2:#3b2268;--chalk:#f6f4fa;--line:#e0dbea;--teal:#00808a;--teal-d:#00626a;--teal-l:#d5f1f2;--amber:#2ed3d6;--bar:#9f86dc;--bar-bg:#4a2f7a;--link-d:#7fe3e6;--mute-d:#b9a9dc}
 [data-theme=indigo]{--ink:#171a3a;--ink-2:#242a5c;--chalk:#f5f5fa;--teal:#4a3fd0;--teal-d:#3329a8;--teal-l:#e3e0fb;--amber:#ff7a59;--bar:#8d86ff;--bar-bg:#2f3670;--link-d:#b7b2ff;--mute-d:#9aa0d6}
 [data-theme=forest]{--ink:#0f2420;--ink-2:#183630;--chalk:#f4f6f3;--teal:#1f7a4d;--teal-d:#145a39;--teal-l:#d9efe3;--amber:#e9c046;--bar:#52c48a;--bar-bg:#24493f;--link-d:#9be3bf;--mute-d:#8fb0a4}
 [data-theme=slate]{--ink:#20232a;--ink-2:#2d323c;--chalk:#f3f4f6;--teal:#c2410c;--teal-d:#9a3412;--teal-l:#fde4d6;--amber:#fbbf24;--bar:#fb923c;--bar-bg:#3d4350;--link-d:#fdba74;--mute-d:#9aa3b2}
@@ -119,3 +120,12 @@ td a{color:var(--teal-d);font-weight:600;text-decoration:none} td a:hover{text-d
 .pal button{all:unset;cursor:pointer;padding:5px 9px;border-radius:99px;border:1px solid var(--line);font-weight:600}
 .pal button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .pal button:focus-visible{outline:3px solid var(--amber)}
+
+/* compare page */
+.cmp-label{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 24px;background:#fff;border-bottom:1px solid var(--line);font-weight:700}
+.cmp-label small{font-weight:400;color:var(--muted)}
+.sw{display:flex;gap:6px}.sw i{width:26px;height:26px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
+.spec .hero{padding:34px 0 40px}.spec .hero h1{font-size:clamp(2.2rem,4vw,3.2rem)}
+.spec .block{padding:36px 0}
+.cmpnote{max-width:70ch;margin:0 auto;padding:34px 24px;color:var(--muted)}
+.cmpnote h1{color:var(--ink);font-size:2rem;margin-bottom:8px}

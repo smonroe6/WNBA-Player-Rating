@@ -142,7 +142,17 @@
   function mountFooter() {
     var main = document.querySelector("main");
     if (main && !main.id) main.id = "main";
-    document.body.insertAdjacentHTML("beforeend", footerHTML());
+    document.body.insertAdjacentHTML("beforeend", footerHTML() +
+      '<div id="site-live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>');
+  }
+
+  // Tell screen reader users about a change that happens without a page load
+  // (for example "Showing 152 of 238 players"). Clearing first makes repeats announce.
+  function announce(message) {
+    var el = document.getElementById("site-live");
+    if (!el) return;
+    el.textContent = "";
+    window.setTimeout(function () { el.textContent = message; }, 50);
   }
 
   if (document.body) mountHeader();
@@ -152,6 +162,6 @@
 
   root.Site = {
     base: BASE, url: url, loadText: loadText, loadCSV: loadCSV,
-    parseCSV: parseCSV, showStatus: showStatus, updatedLabel: updatedLabel
+    parseCSV: parseCSV, showStatus: showStatus, announce: announce, updatedLabel: updatedLabel
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -59,6 +59,17 @@ Fonts: loaded from Google Fonts in mockups; production self-hosts the two woff2 
 - **R17** README links updated; docs describe the new structure.
 - **R18** Verification: automated check that every internal link resolves and every page loads with zero console errors (script run locally and in the PR description); manual pass on mobile and desktop.
 
+### Readability and accessibility requirements (added after Phase 1 review; target WCAG 2.2 AA)
+
+- **R19 Readable text:** body 16px minimum, nothing under 14px; prose lines at most about 75 characters with line-height 1.5 or more; sizes in `rem` so browser font scaling works; no condensed display face below 20px; content reflows at 320px wide and 400% zoom (only data tables scroll sideways, inside their own container).
+- **R20 Keyboard:** everything works by keyboard in a logical order; visible focus on every control (at least 3:1 against its background and never clipped); skip-to-content link; no keyboard traps; sortable columns are real `<button>`s inside `<th>`; scrollable table regions are focusable (`tabindex="0"`, labelled).
+- **R21 Screen readers:** landmarks (header, nav, main, footer), one `h1` per page and an unbroken heading order; every control has a visible label; tables have a `caption`, `scope` and `aria-sort`; changes without a page load (metric switch, filters, sorting) are announced through the shared live region with counts ("Showing 152 of 238 players"); team chips have full names for screen readers; every chart has a text equivalent (data table or list); decorative bars and icons are hidden from assistive tech; abbreviations (G, MPG, PER) are expanded with `<abbr title>` on first use.
+- **R22 Color and contrast:** text 4.5:1, large text and UI parts 3:1; no information by color alone (rank, sort direction and "leader" always have text or a shape too); works in Windows forced-colors mode.
+- **R23 Motion:** `prefers-reduced-motion` respected (the one bar-grow animation and smooth scrolling are disabled); nothing moves on its own.
+- **R24 Targets:** buttons, links in navigation, inputs and chips are at least 44px tall (WCAG minimum is 24px).
+- **R25 Plain language:** explanatory copy aimed at about 9th-grade reading level; each metric explained in a sentence before its formula; no jargon without a definition; errors say what happened and what to do.
+- **R26 When things fail:** a `noscript` message on data pages; a failed data load shows a visible, announced error with a retry link, never a blank page.
+
 ## Phases
 
 Each phase ends with its "done when" check, a commit of code and this plan together, then the next phase.
@@ -76,20 +87,21 @@ Each phase ends with its "done when" check, a commit of code and this plan toget
 - [x] Self-host fonts (`assets/fonts/`, 117 KB, Latin subset), favicon (`assets/favicon.svg`)
 - **Done when:** a blank test page renders header, footer and fonts offline (no external requests), CSV parser unit-checked on a quoted-field sample.
 - **Verified:** served locally, a test page loaded with every request going to localhost only (CSS, JS, two woff2 files, CSVs); both fonts reported loaded; header, footer, nav highlight and the "Updated ... CT" label rendered; a missing CSV produced a clear error message. `node --test tests/site/` passes 7/7 (quoted commas, doubled quotes, newlines in fields, BOM, CRLF, short rows, empty input, real 2026 file with 238 rows, Central-time formatting). Contrast checked: all text pairs meet AA 4.5:1 after lightening the muted-on-dark text; bars meet 3:1; focus ring is dark teal on light surfaces and lavender on dark ones.
+- **Accessibility review of Phase 1 (done, committed in the follow-up):** found and fixed (1) mobile nav hid every link except the current one, so phone users could not navigate; (2) rank numerals at 1.85:1 and stat labels at 4.22:1 contrast, caused by leftover hard-coded greys; now all use one token at 6.7:1; (3) text as small as 12px; floor is now 14px; (4) controls shorter than 44px; (5) smooth scrolling ignored reduced-motion; (6) clickable table headers had no keyboard path (styles for real header buttons added); (7) links in tables were color-only; now underlined; (8) bars vanished in forced-colors mode; (9) added a screen reader live region (`Site.announce`). Parser tests unchanged and passing.
 - **Not covered here:** the temporary test page was deleted, not committed. Real pages arrive in Phases 2-4. Characters outside the Latin subset fall back to the system font.
 
 ### Phase 2: Home (R3, R4, R5, R9, R12)
 - [ ] `index.html` with live leaderboard, metric switcher, explainers, seasons, teams
 - [ ] Remove `index.md`, theme line in `_config.yml`
-- **Done when:** loaded from a local static server, leaderboard matches `2026Metrics.csv` top 10 at 300 MP; switcher changes ranking; no console errors.
+- **Done when:** loaded from a local static server, leaderboard matches `2026Metrics.csv` top 10 above the minutes minimum; switcher changes ranking and announces the change; no console errors; keyboard-only run-through works (skip link, nav, metric buttons, links); readable at 320px and 200% zoom; qualifier logic unit-tested (R19-R26 for this page).
 
 ### Phase 3: Season table (R6, R4, R9, R10)
 - [ ] `players.html` with sort, search, filters, season switcher
-- **Done when:** all four seasons load; sort, search and filters give correct row counts against the CSVs; keyboard-only run-through works.
+- **Done when:** all four seasons load; sort, search and filters give correct row counts against the CSVs; sort headers are buttons with `aria-sort`; result counts are announced; the table scroll region is focusable and labelled; keyboard-only run-through works; a 320px phone width stays usable (R19-R26 for this page).
 
 ### Phase 4: Player and team pages (R7, R8)
 - [ ] `player.html`, `team.html`, empty states
-- **Done when:** A'ja Wilson shows four seasons; all 15 current teams load; a bad name/team shows the empty state.
+- **Done when:** A'ja Wilson shows four seasons; all 15 current teams load; a bad name/team shows the empty state; the season chart has a text equivalent table and does not rely on color; team and player links have clear names for screen readers (R19-R26 for these pages).
 
 ### Phase 5: Legacy URLs, cleanup, docs (R11, R12, R17)
 - [ ] Redirect stubs for old pages; delete duplicated team/season HTML and unused CSS in `visuals/styles`
@@ -99,7 +111,8 @@ Each phase ends with its "done when" check, a commit of code and this plan toget
 ### Phase 6: Quality pass (R13, R15, R18)
 - [ ] Link checker and console-error script
 - [ ] Lighthouse and 375/768/1280 screenshots
-- **Done when:** targets in R13 met; script output pasted into PR.
+- [ ] Accessibility audit of every page: keyboard-only pass, 320px and 400% zoom, forced-colors and reduced-motion emulation, screen reader spot check (VoiceOver), automated scan with axe-core (needs a one-time package download; I will ask first)
+- **Done when:** targets in R13 met; R19-R26 each checked per page with results recorded in this file; script output pasted into PR.
 
 ### Phase 7: PR and review (global workflow steps 4 and 5)
 - [ ] Push, `gh pr create`, self-review, independent subagent review against R1–R18, fix findings
@@ -107,7 +120,7 @@ Each phase ends with its "done when" check, a commit of code and this plan toget
 
 ## Coverage check
 
-R1 P1 · R2 P1 · R3 P2 · R4 P2,P3 · R5 P2 · R6 P3 · R7 P4 · R8 P4 · R9 P2,P3 · R10 P1,P3 · R11 P5 · R12 P2,P5 · R13 P6 · R14 P1 · R15 P1,P6 · R16 (no work; verified in P6 by diff) · R17 P5 · R18 P6.
+R1 P1 · R2 P1 · R3 P2 · R4 P2,P3 · R5 P2 · R6 P3 · R7 P4 · R8 P4 · R9 P2,P3 · R10 P1,P3 · R11 P5 · R12 P2,P5 · R13 P6 · R14 P1 · R15 P1,P6 · R16 (no work; verified in P6 by diff) · R17 P5 · R18 P6 · R19-R26 built in P2-P4 and audited in P6 (R19, R20, R22, R23, R24 partly built in P1).
 Every requirement appears in at least one phase.
 
 ## Decisions so far

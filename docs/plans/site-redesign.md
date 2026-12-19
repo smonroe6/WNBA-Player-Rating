@@ -1,6 +1,6 @@
 # Site redesign plan
 
-Branch: `feature/site-redesign`. Mockups: [`docs/mockups/`](../mockups/index.html) (open `index.html`, `season.html`, `player.html` in a browser).
+Branch: `feature/site-redesign`. Mockups: [`docs/mockups/`](../mockups/index.html) (open `index.html`, `season.html`, `player.html`, `team.html` in a browser). Revision 2 added the team page, the nav and team-name changes, the new minutes rule, and a palette picker (bottom-right) with four palettes to compare. The final palette is still open.
 
 ## Why
 
@@ -20,6 +20,18 @@ Goal: a professional, inviting stats site in the spirit of ESPN and Basketball-R
 - **Principles:** one memorable element (the ranked bar board); everything else quiet. Numbers right-aligned, the main rating column emphasised. Left-aligned text. Visible keyboard focus, `prefers-reduced-motion` respected, AA contrast, responsive to 375px.
 - **Wordmark:** original seam-line ball mark in SVG. Team chips use 3-letter codes, not logos, to avoid trademark use (the existing `visuals/Logos/*.png` are team marks).
 
+## Minimum-minutes rule (R4)
+
+Your rule: minimum = 7 × average games played across the league. The wording has two readings, tested on the 2026 data:
+
+| Reading of "games played" | 2026 threshold | Qualified players |
+|---|---|---|
+| Average over *players* (28.5 games, dragged down by bench and short-contract players) | 200 minutes | 166 |
+| **Team games played so far (median of the 15 teams, 44)** | **308 minutes** | **152** |
+
+Recommendation: use team games played (median across teams, so one postponed game doesn't matter). It equals 7 × the full schedule at season end (about the 300 you called reasonable) and, early in the season, it grows week by week with no big-sample distortion. Same top five either way. The mockups show the 308 version. Easy to switch if you prefer the player-average reading.
+Edge cases: before any games are played the threshold is 0 (everyone shown); the page always shows the live number.
+
 ## Hosting constraint
 
 Static files only: plain HTML, CSS and vanilla JS served by GitHub Pages. No build step, no paid service, no framework install.
@@ -29,13 +41,13 @@ Fonts: loaded from Google Fonts in mockups; production self-hosts the two woff2 
 ## Requirements
 
 - **R1** One shared stylesheet (`assets/site.css`) with design tokens; no inline colour styles.
-- **R2** Shared header, nav and footer on every page (one JS include or small template), current page highlighted.
+- **R2** Shared header, nav and footer on every page (one JS include or small template), current page highlighted. Nav order: Teams, Players, Methodology. GitHub, data and license links live in the footer only.
 - **R3** Home page: hero with the top-10 leaderboard for the current season, switchable between WNBA PER, NBA PER, Win Score, Efficiency; shows data freshness (`last_updated.txt`).
-- **R4** Leaderboard and tables apply a minimum-minutes qualifier (default 300 MP) so 3-game players stop topping the list. Needs `G`/`MP` from `data/Cleaned/<year>Data.csv`. Selectable: 300 / 100 / none.
-- **R5** Home page sections: metric explainers (all four, formulas match `metrics.py`), season links, team grid, license and non-affiliation disclaimer.
+- **R4** Leaderboard and tables apply a minimum-minutes qualifier that scales with the season: **7 minutes × games played so far** (decided by you; see "Minimum-minutes rule" below). Needs `G`/`MP` from `data/Cleaned/<year>Data.csv`. Selectable: qualified / half / everyone. The page states the current threshold and how it is computed.
+- **R5** Team grid shows each team as bold location plus smaller nickname for all 15 teams (e.g. Chicago / Sky, New York / Liberty, Golden State / Valkyries). Home page sections: metric explainers (all four, formulas match `metrics.py`), season links, team grid, license and non-affiliation disclaimer.
 - **R6** Season table page (`players.html?season=YYYY`): sortable columns, name search, team filter, minimum-minutes filter, season switcher, default sort WNBA PER desc, sticky header, horizontal scroll on mobile. Works with keyboard and screen readers (`aria-sort`, labelled controls).
-- **R7** Player page (`player.html?name=...`): current-season ratings with rank, bars versus league average, rating-by-season chart (inline SVG), all-seasons table from `AllPlayersMetrics.csv`. Unknown name shows a helpful empty state with search.
-- **R8** Team page (`team.html?team=ATL`): roster ranked by rating from `CurrentSeasonTeams/<TEAM>.csv`; one template replaces 17 near-identical HTML files.
+- **R7** Player page (`player.html?name=...`): the team name and team code are links to that team's page; current-season ratings with rank, bars versus league average, rating-by-season chart (inline SVG), all-seasons table from `AllPlayersMetrics.csv`. Unknown name shows a helpful empty state with search.
+- **R8** Team page (`team.html?team=ATL`), reachable from the Teams nav, home team grid and player pages; team switcher chips; roster ranked by rating from `CurrentSeasonTeams/<TEAM>.csv`; one template replaces 17 near-identical HTML files.
 - **R9** Last-updated badge on data pages (kept from today, restyled; no emoji).
 - **R10** Robust CSV parsing (quoted fields, BOM) instead of `split(",")`; clear error message if a fetch fails.
 - **R11** Existing URLs keep working: old `visuals/League/*.html`, `visuals/CurrentSeason/*.html`, `visuals/MetricsNav.html`, `visuals/player.html`, and `R/NBAVsWNBA.html` links redirect or still resolve (README and external links).
@@ -100,6 +112,6 @@ Every requirement appears in at least one phase.
 1. **Name/branding:** keep "WNBA Player Rating" as the wordmark (descriptive use), or pick a project name of your own?
 2. **Logos:** I propose 3-letter team chips instead of team logos (trademark risk). OK, or keep logos?
 3. **Old URLs:** keep via redirect stubs (my default), or break them for a cleaner repo?
-4. **Default minimum minutes:** 300 MP (default here), or keep today's "everyone" default?
+4. ~~Default minimum minutes~~ Decided: 7 × games played so far (team-games reading recommended; confirm).
 5. **Fonts:** self-host (default), or accept Google Fonts for simplicity?
 6. **Minutes need `Cleaned/` data:** OK for the site to read `data/Cleaned/*.csv` too, or should I add `G`/`MP` to the Metrics CSVs (touches the pipeline, would need your OK)?

@@ -79,6 +79,7 @@ def test_from_raw_never_touches_the_network(tmp_path, monkeypatch):
     import shutil
     from pathlib import Path
 
+    import fetch
     import pipeline
 
     repo = Path(__file__).resolve().parent.parent
@@ -95,8 +96,8 @@ def test_from_raw_never_touches_the_network(tmp_path, monkeypatch):
     def boom(*a, **k):
         raise AssertionError("network call during --from-raw")
 
-    monkeypatch.setattr(pipeline.requests, "get", boom)
-    monkeypatch.setattr(pipeline.requests.Session, "request", boom)
+    monkeypatch.setattr(fetch.requests, "get", boom)
+    monkeypatch.setattr(fetch.requests.Session, "request", boom)
     assert pipeline.main(["--season", "2025", "--from-raw"]) == 0
     assert (tmp_path / "Metrics" / "2025Metrics.csv").exists()
     assert not (tmp_path / "Metrics" / "last_updated.txt").exists()

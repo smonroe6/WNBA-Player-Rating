@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-import pipeline
+import fetch
 
 REPO = Path(__file__).resolve().parent.parent
 # UTF-8 text read as Latin-1 leaves these lead characters in front of the next one.
@@ -25,9 +25,9 @@ def test_fetch_html_decodes_utf8_without_declared_charset(monkeypatch, tmp_path)
     body = html.encode("utf-8")
     resp = FakeResponse(status_code=200, headers={}, content=body, encoding="ISO-8859-1",
                         text=body.decode("ISO-8859-1"))
-    monkeypatch.setattr(pipeline, "CACHE_DIR", tmp_path)
-    monkeypatch.setattr(pipeline.requests, "get", lambda *a, **k: resp)
-    got = pipeline.fetch_html(2026, cache_ttl_min=0, refresh=True)
+    monkeypatch.setattr(fetch, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(fetch.requests, "get", lambda *a, **k: resp)
+    got = fetch.fetch_html(2026, cache_ttl_min=0, refresh=True)
     assert "Jovana Nogić" in got and "Noémie" in got
     assert "Nogić" in (tmp_path / "2026_totals.utf8.html").read_text(encoding="utf-8")
 
@@ -50,15 +50,15 @@ def test_stale_cache_from_old_code_is_ignored(monkeypatch, tmp_path):
     (tmp_path / "2026_totals.html").write_text("<td>NogiÄ\x87</td>", encoding="utf-8")   # old cache name
     body = "<td>Nogić</td>".encode("utf-8")
     resp = FakeResponse(status_code=200, headers={}, content=body)
-    monkeypatch.setattr(pipeline, "CACHE_DIR", tmp_path)
-    monkeypatch.setattr(pipeline.requests, "get", lambda *a, **k: resp)
-    assert "Nogić" in pipeline.fetch_html(2026, cache_ttl_min=30)
+    monkeypatch.setattr(fetch, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(fetch.requests, "get", lambda *a, **k: resp)
+    assert "Nogić" in fetch.fetch_html(2026, cache_ttl_min=30)
 
 
 def test_invalid_utf8_page_stops_with_a_clear_message(monkeypatch, tmp_path):
     resp = FakeResponse(status_code=200, headers={}, content=b"<td>Jos\xe9</td>")
-    monkeypatch.setattr(pipeline, "CACHE_DIR", tmp_path)
-    monkeypatch.setattr(pipeline.requests, "get", lambda *a, **k: resp)
+    monkeypatch.setattr(fetch, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(fetch.requests, "get", lambda *a, **k: resp)
     with pytest.raises(SystemExit, match="not valid UTF-8"):
-        pipeline.fetch_html(2026, cache_ttl_min=0, refresh=True)
+        fetch.fetch_html(2026, cache_ttl_min=0, refresh=True)
     assert not list(tmp_path.glob("*.html"))

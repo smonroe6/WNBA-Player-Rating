@@ -22,12 +22,12 @@ import datetime as dt
 import re
 import sys
 import time
-from io import StringIO
 from pathlib import Path
 
 import pandas as pd
-import requests
 
+import fetch
+import seasons
 from metrics import CONTEXT_COLUMNS, METRIC_COLUMNS, add_metrics
 
 ROOT = Path(__file__).resolve().parent
@@ -35,69 +35,14 @@ RAW_DIR = ROOT / "data" / "Raw"
 CLEAN_DIR = ROOT / "data" / "Cleaned"
 METRICS_DIR = ROOT / "data" / "Metrics"
 TEAMS_DIR = METRICS_DIR / "CurrentSeasonTeams"
-CACHE_DIR = ROOT / "data" / ".cache"
-
-URL = "https://www.basketball-reference.com/wnba/years/{season}_totals.html"
-USER_AGENT = "WNBA-Player-Rating/1.0 (personal analytics project)"
 CSV_KW = dict(index=False, sep=",", encoding="utf-8", lineterminator="\n")
 TEXT_COLS = ["Player", "Team", "Pos"]
 EXPECTED_RAW = ["Player", "Team", "Pos", "G", "MP", "GS", "FG", "FGA", "FT", "FTA",
                 "ORB", "TRB", "AST", "STL", "BLK", "TOV", "PF", "PTS"]
 
 
-# --------------------------------------------------------------------------- scrape
-def fetch_html(season: int, cache_ttl_min: float, retries: int = 4,
-               refresh: bool = False) -> str:
-    """Download the totals page, using a short-lived on-disk cache and retries."""
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    cache = CACHE_DIR / f"{season}_totals.utf8.html"
-    if not refresh and cache.exists():
-        age_min = (time.time() - cache.stat().st_mtime) / 60
-        if age_min < cache_ttl_min:
-            print(f"  using cached page ({age_min:.0f} min old)")
-            return cache.read_text(encoding="utf-8")
-
-    last_err = None
-    for attempt in range(1, retries + 1):
-        wait = 5 * 2 ** attempt
-        try:
-            resp = requests.get(URL.format(season=season),
-                                headers={"User-Agent": USER_AGENT}, timeout=30)
-            if resp.status_code in (429, 500, 502, 503, 504):
-                retry_after = resp.headers.get("Retry-After", "")
-                if retry_after.isdigit():       # honor the server's requested pause
-                    wait = max(wait, int(retry_after))
-                raise requests.HTTPError(f"HTTP {resp.status_code}")
-            resp.raise_for_status()
-            # Decode the bytes ourselves: without a declared charset `resp.text`
-            # guesses ISO-8859-1 and garbles names like Nogić (issue #13).
-            try:
-                html = resp.content.decode("utf-8")
-            except UnicodeDecodeError as err:
-                raise SystemExit(f"Season {season} page is not valid UTF-8 ({err}); not saving it.")
-            cache.write_text(html, encoding="utf-8")
-            return html
-        except requests.RequestException as err:
-            last_err = err
-            if attempt < retries:
-                print(f"  attempt {attempt} failed ({err}); sleeping {wait}s")
-                time.sleep(wait)
-    raise RuntimeError(f"Could not fetch season {season}: {last_err}")
-
-
 class SeasonNotStarted(ValueError):
     """The season's page exists but has no player rows yet."""
-
-
-def parse_raw(html: str) -> pd.DataFrame:
-    tables = pd.read_html(StringIO(html))
-    if not tables:
-        raise RuntimeError("No tables found on the page")
-    raw = tables[0]
-    if "Team" in raw.columns and raw["Team"].isna().mean() > 0.5:
-        raise RuntimeError("Table parsed incorrectly (cells merged). lxml 6 is known "
-                           "to break this page; keep lxml<6 (see requirements.txt)")
-    return raw
 
 
 # --------------------------------------------------------------------------- clean
@@ -187,7 +132,7 @@ def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: flo
     if from_raw:
         raw = pd.read_csv(raw_path)
     else:
-        raw = parse_raw(fetch_html(season, cache_ttl, refresh=refresh))
+        raw = fetch.parse_raw(fetch.fetch_html(season, cache_ttl, refresh=refresh))
 
     cleaned = clean(raw)
     if not from_raw:                 # only keep the page once it cleaned: no empty-season files
@@ -210,22 +155,6 @@ def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: flo
     return scored, team_scored
 
 
-def _today() -> dt.date:
-    return dt.date.today()      # one place to patch in tests
-
-
-FIRST_SEASON = 1997          # first WNBA season
-SEASON_START_MONTH = 5       # the WNBA season opens in May; before that, "current" is last year
-
-
-def default_season(today: dt.date = None) -> int:
-    """The season to refresh when --season is not given.
-
-    From January to April the new season has not started, so this is last year's;
-    from May on it is this year's. (If May has no player rows yet, main falls back.)
-    """
-    today = today or _today()
-    return today.year if today.month >= SEASON_START_MONTH else today.year - 1
 MIN_TEAM_FRACTION = 0.8      # prune only if the new team set is at least this complete
 
 
@@ -235,7 +164,7 @@ def known_seasons(requested) -> set:
     Nothing later than the current calendar year counts, so a stray file or a
     typo cannot become the "current" season.
     """
-    this_year = _today().year
+    this_year = seasons._today().year
     on_disk = {int(p.name[:4]) for p in METRICS_DIR.glob("[0-9][0-9][0-9][0-9]Metrics.csv")}
     return {s for s in on_disk | set(requested) if s <= this_year}
 
@@ -283,7 +212,7 @@ def write_outputs(season: int, scored: pd.DataFrame, is_current: bool,
 
 def write_combined() -> None:
     frames = []
-    this_year = _today().year
+    this_year = seasons._today().year
     for path in sorted(METRICS_DIR.glob("[0-9][0-9][0-9][0-9]Metrics.csv")):
         if int(path.name[:4]) > this_year:      # stray or mistyped file
             continue
@@ -316,28 +245,28 @@ def main(argv=None) -> int:
     p.add_argument("--delay", type=float, default=4,
                    help="seconds to wait between requests (default 4)")
     args = p.parse_args(argv)
-    this_year = _today().year
-    bad = [y for y in (args.season or []) if not FIRST_SEASON <= y <= this_year]
+    this_year = seasons._today().year
+    bad = [y for y in (args.season or []) if not seasons.FIRST_SEASON <= y <= this_year]
     if bad:
-        p.error(f"season(s) {bad} out of range {FIRST_SEASON}-{this_year}")
+        p.error(f"season(s) {bad} out of range {seasons.FIRST_SEASON}-{this_year}")
 
     for d in (RAW_DIR, CLEAN_DIR, METRICS_DIR, TEAMS_DIR):
         d.mkdir(parents=True, exist_ok=True)
 
     defaulted = args.season is None
-    seasons = [default_season()] if defaulted else sorted(set(args.season))
+    to_build = [seasons.default_season()] if defaulted else sorted(set(args.season))
     first = None
     if defaulted:
         try:
-            first = build_season(seasons[0], args.min_minutes, args.from_raw, args.cache_ttl, args.refresh)
+            first = build_season(to_build[0], args.min_minutes, args.from_raw, args.cache_ttl, args.refresh)
         except SeasonNotStarted as err:      # only this: a layout change must still fail loudly
-            print(f"  {seasons[0]} has no data yet ({err}); using {seasons[0] - 1} instead")
-            seasons = [seasons[0] - 1]
+            print(f"  {to_build[0]} has no data yet ({err}); using {to_build[0] - 1} instead")
+            to_build = [to_build[0] - 1]
     # CurrentSeasonTeams only ever holds the highest season the data knows about,
     # so rebuilding an older year on its own cannot overwrite it.
-    current = max(known_seasons(seasons))
+    current = max(known_seasons(to_build))
     current_files = None
-    for i, season in enumerate(seasons):
+    for i, season in enumerate(to_build):
         if i and not args.from_raw:
             time.sleep(args.delay)
         if first is not None and i == 0:

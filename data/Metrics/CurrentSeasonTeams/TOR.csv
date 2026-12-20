@@ -1,18 +1,18 @@
-Player,Pos,WinScore,Efficiency,NBAPER,WNBAPER
-Kayla Alexander,C,1.875,3.5,8.361,7.158
-Julie Allemand,G,6.288,12.121,11.993,12.653
-Ornella Bankole,F,1.536,5.0,7.185,1.527
-María Conde,F,3.486,9.057,8.52,10.178
-Temi Fagbenle,C,2.64,6.56,9.834,9.585
-Mariella Fasoula,C,0.0,1.333,5.272,-0.998
-Zaay Green,G,-0.643,0.857,0.3,-0.463
-Isabelle Harrison,F,5.781,12.938,15.543,18.412
-Laura Juškaitė,F,4.295,11.545,12.748,12.77
-Teonni Key,F,1.295,2.897,7.416,6.058
-Marina Mabrey,G,4.984,16.469,17.727,22.34
-Nikolina Milic,C,0.286,2.429,5.263,5.73
-Kia Nurse,G,0.942,4.233,8.811,9.165
-Tima Pouye,G,-0.158,2.526,5.563,2.123
-Kiki Rice,G,4.857,13.929,15.709,16.931
-Nyara Sabally,F,6.646,13.667,18.277,20.437
-Brittney Sykes,G,4.324,15.471,17.604,20.996
+Player,Pos,G,MP,WinScore,Efficiency,NBAPER,WNBAPER
+Kayla Alexander,C,4,40,1.875,3.5,8.361,7.158
+Julie Allemand,G,33,933,6.288,12.121,11.993,12.653
+Ornella Bankole,F,14,207,1.536,5.0,7.185,1.527
+María Conde,F,35,924,3.486,9.057,8.52,10.178
+Temi Fagbenle,C,25,444,2.64,6.56,9.834,9.585
+Mariella Fasoula,C,3,15,0.0,1.333,5.272,-0.998
+Zaay Green,G,7,67,-0.643,0.857,0.3,-0.463
+Isabelle Harrison,F,32,759,5.781,12.938,15.543,18.412
+Laura Juškaitė,F,44,1118,4.295,11.545,12.748,12.77
+Teonni Key,F,39,433,1.295,2.897,7.416,6.058
+Marina Mabrey,G,32,944,4.984,16.469,17.727,22.34
+Nikolina Milic,C,7,63,0.286,2.429,5.263,5.73
+Kia Nurse,G,43,613,0.942,4.233,8.811,9.165
+Tima Pouye,G,19,178,-0.158,2.526,5.563,2.123
+Kiki Rice,G,28,759,4.857,13.929,15.709,16.931
+Nyara Sabally,F,24,573,6.646,13.667,18.277,20.437
+Brittney Sykes,G,17,500,4.324,15.471,17.604,20.996

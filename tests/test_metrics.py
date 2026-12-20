@@ -100,3 +100,16 @@ def test_from_raw_never_touches_the_network(tmp_path, monkeypatch):
     assert pipeline.main(["--season", "2025", "--from-raw"]) == 0
     assert (tmp_path / "Metrics" / "2025Metrics.csv").exists()
     assert not (tmp_path / "Metrics" / "last_updated.txt").exists()
+
+
+def test_zero_minutes_blank_per_never_inf(row):
+    """Issue #19: a 0-minute player gets a blank PER on purpose, never inf."""
+    import numpy as np
+    zero = row.assign(MP=0, **{c: 0 for c in ["FG", "FGA", "FT", "FTA", "ORB", "DRB", "TRB",
+                                              "AST", "STL", "BLK", "TOV", "PF", "PTS"]})
+    odd = zero.assign(PTS=5)             # impossible in real data, but must not give inf
+    out = metrics.add_metrics(pd.concat([row, zero, odd], ignore_index=True))
+    assert out["NBAPER"].iloc[1:].isna().all() and out["WNBAPER"].iloc[1:].isna().all()
+    assert not np.isinf(out[["NBAPER", "WNBAPER"]]).any().any()
+    assert out["NBAPER"].iat[0] == pytest.approx(metrics.nba_per(row)[0])   # others unchanged
+    assert out["WinScore"].notna().all() and out["Efficiency"].notna().all()

@@ -1,22 +1,22 @@
-Player,Pos,WinScore,Efficiency,NBAPER,WNBAPER
-Monique Akoa Makani,G,1.217,6.767,7.87,6.737
-Chloe Bibby,F,0.722,3.444,7.979,10.419
-DeWanna Bonner,F-G,7.083,12.714,14.0,16.217
-Lexi Held,G,0.976,4.476,8.874,9.93
-Haley Jones,F-G,1.75,4.2,13.794,14.22
-Betnijah Laney-Hamilton,G-F,1.383,4.767,7.283,7.276
-Ta'Niya Latson,G,0.605,2.316,12.545,12.165
-Anneli Maley,F,0.091,1.182,2.606,-3.953
-Kate Martin,G,0.974,2.632,9.55,7.958
-Aneesah Morrow,F,7.167,13.333,16.377,20.053
-Ndjakalenga Mwenentanda,G,-0.071,1.0,1.126,-2.546
-Aaliyah Nye,G-F,0.4,0.85,10.166,14.483
-Amy Okonkwo,F,1.8,4.4,14.911,17.841
-Kelsey Plum,G,5.824,19.235,20.042,23.595
-Saylor Poffenbarger,F,0.571,1.143,0.789,-1.893
-Jaylyn Sherrod,G,0.423,2.308,7.502,5.627
-Sug Sutton,G,1.1,3.92,10.404,12.293
-Grace VanSlooten,F,1.289,2.211,15.498,15.335
-Shatori Walker-Kimbrough,G,0.8,1.667,15.433,17.715
-Maddy Westbeld,F,0.0,2.4,2.952,-1.542
-Kiana Williams,G,-0.292,2.417,5.073,6.332
+Player,Pos,G,MP,WinScore,Efficiency,NBAPER,WNBAPER
+Monique Akoa Makani,G,30,653,1.217,6.767,7.87,6.737
+Chloe Bibby,F,9,107,0.722,3.444,7.979,10.419
+DeWanna Bonner,F-G,42,1125,7.083,12.714,14.0,16.217
+Lexi Held,G,42,645,0.976,4.476,8.874,9.93
+Haley Jones,F-G,10,79,1.75,4.2,13.794,14.22
+Betnijah Laney-Hamilton,G-F,30,487,1.383,4.767,7.283,7.276
+Ta'Niya Latson,G,19,106,0.605,2.316,12.545,12.165
+Anneli Maley,F,11,82,0.091,1.182,2.606,-3.953
+Kate Martin,G,19,146,0.974,2.632,9.55,7.958
+Aneesah Morrow,F,27,599,7.167,13.333,16.377,20.053
+Ndjakalenga Mwenentanda,G,7,45,-0.071,1.0,1.126,-2.546
+Aaliyah Nye,G-F,20,57,0.4,0.85,10.166,14.483
+Amy Okonkwo,F,5,50,1.8,4.4,14.911,17.841
+Kelsey Plum,G,17,519,5.824,19.235,20.042,23.595
+Saylor Poffenbarger,F,7,49,0.571,1.143,0.789,-1.893
+Jaylyn Sherrod,G,13,99,0.423,2.308,7.502,5.627
+Sug Sutton,G,25,257,1.1,3.92,10.404,12.293
+Grace VanSlooten,F,19,94,1.289,2.211,15.498,15.335
+Shatori Walker-Kimbrough,G,15,46,0.8,1.667,15.433,17.715
+Maddy Westbeld,F,10,120,0.0,2.4,2.952,-1.542
+Kiana Williams,G,24,310,-0.292,2.417,5.073,6.332

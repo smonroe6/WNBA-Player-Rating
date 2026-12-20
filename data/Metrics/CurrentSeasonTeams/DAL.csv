@@ -1,16 +1,16 @@
-Player,Pos,WinScore,Efficiency,NBAPER,WNBAPER
-Paige Bueckers,G,8.417,21.667,20.879,26.524
-Alysha Clark,F,1.183,3.233,6.332,2.228
-Azzi Fudd,G,3.883,10.967,12.632,16.425
-Aziaha James,G,2.038,5.923,14.798,16.739
-Awak Kuier,F,5.134,8.244,14.836,16.578
-Kitija Laksa,G,-2.125,0.0,-4.683,-6.205
-Arike Ogunbowale,G,3.989,13.318,14.2,16.852
-JJ Quinerly,G,0.75,1.5,9.937,14.709
-Jessica Shepard,F,13.821,24.071,20.723,24.538
-Maddy Siegrist,F,3.378,7.268,15.096,17.007
-Odyssey Sims,G,0.757,4.314,8.476,9.508
-Alanna Smith,F,3.359,7.375,10.783,10.56
-Costanza Verona,G,3.0,6.0,35.043,46.289
-Christyn Williams,G,-0.333,-0.333,-2.524,-0.329
-Li Yueru,C,2.061,4.182,10.47,7.911
+Player,Pos,G,MP,WinScore,Efficiency,NBAPER,WNBAPER
+Paige Bueckers,G,42,1376,8.417,21.667,20.879,26.524
+Alysha Clark,F,30,342,1.183,3.233,6.332,2.228
+Azzi Fudd,G,30,950,3.883,10.967,12.632,16.425
+Aziaha James,G,39,461,2.038,5.923,14.798,16.739
+Awak Kuier,F,41,764,5.134,8.244,14.836,16.578
+Kitija Laksa,G,4,40,-2.125,0.0,-4.683,-6.205
+Arike Ogunbowale,G,44,1321,3.989,13.318,14.2,16.852
+JJ Quinerly,G,2,12,0.75,1.5,9.937,14.709
+Jessica Shepard,F,42,1333,13.821,24.071,20.723,24.538
+Maddy Siegrist,F,41,609,3.378,7.268,15.096,17.007
+Odyssey Sims,G,35,501,0.757,4.314,8.476,9.508
+Alanna Smith,F,32,572,3.359,7.375,10.783,10.56
+Costanza Verona,G,1,6,3.0,6.0,35.043,46.289
+Christyn Williams,G,3,11,-0.333,-0.333,-2.524,-0.329
+Li Yueru,C,33,341,2.061,4.182,10.47,7.911

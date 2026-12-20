@@ -70,8 +70,8 @@ def test_pipeline_writes_team_files_and_leaves_existing_files_identical(sandbox)
         assert (sandbox / rel).read_bytes() == (REPO / "data" / rel).read_bytes(), rel
     stints = pd.read_csv(sandbox / "Cleaned" / "2026TeamData.csv")
     metrics = pd.read_csv(sandbox / "Metrics" / "2026TeamMetrics.csv")
-    assert list(metrics.columns) == ["Player", "Team", "Pos", "WinScore", "Efficiency",
-                                     "NBAPER", "WNBAPER"]
+    assert list(metrics.columns) == ["Player", "Team", "Pos", "G", "MP", "WinScore",
+                                     "Efficiency", "NBAPER", "WNBAPER"]
     assert len(metrics) == len(stints) and "Partial" in stints.columns
     # AllPlayersMetrics must still count each player once
     allp = pd.read_csv(sandbox / "Metrics" / "AllPlayersMetrics.csv")

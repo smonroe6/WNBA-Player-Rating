@@ -1,14 +1,14 @@
-Player,Pos,WinScore,Efficiency,NBAPER,WNBAPER
-Valeriane Ayayi,F,2.3,6.314,10.86,8.358
-Noémie Brochant,F-G,2.919,7.093,9.069,10.734
-Sha Carter,F,-0.077,0.923,3.451,-0.906
-Shay Ciezki,G,2.562,8.125,16.008,14.853
-Kahleah Copper,G-F,3.8,15.2,14.812,18.572
-Kara Dunn,G,2.5,5.75,13.152,14.202
-Kyara Linskens,C,1.711,3.632,9.903,8.427
-Natasha Mack,F-C,8.528,13.917,19.255,21.272
-Jovana Nogić,G,1.688,7.688,12.242,12.945
-Marta Suárez,F,0.447,3.053,6.482,2.192
-Alyssa Thomas,F,10.238,21.905,18.267,21.216
-Sami Whitcomb,G,1.0,4.952,7.123,7.035
-Peyton Williams,F,0.5,1.0,10.983,14.432
+Player,Pos,G,MP,WinScore,Efficiency,NBAPER,WNBAPER
+Valeriane Ayayi,F,35,568,2.3,6.314,10.86,8.358
+Noémie Brochant,F-G,43,1013,2.919,7.093,9.069,10.734
+Sha Carter,F,13,81,-0.077,0.923,3.451,-0.906
+Shay Ciezki,G,8,125,2.562,8.125,16.008,14.853
+Kahleah Copper,G-F,40,1317,3.8,15.2,14.812,18.572
+Kara Dunn,G,4,60,2.5,5.75,13.152,14.202
+Kyara Linskens,C,19,202,1.711,3.632,9.903,8.427
+Natasha Mack,F-C,36,815,8.528,13.917,19.255,21.272
+Jovana Nogić,G,16,323,1.688,7.688,12.242,12.945
+Marta Suárez,F,19,178,0.447,3.053,6.482,2.192
+Alyssa Thomas,F,42,1393,10.238,21.905,18.267,21.216
+Sami Whitcomb,G,21,366,1.0,4.952,7.123,7.035
+Peyton Williams,F,1,6,0.5,1.0,10.983,14.432

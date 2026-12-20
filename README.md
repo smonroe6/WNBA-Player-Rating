@@ -39,7 +39,8 @@ sends them to the matching new page.
  ├── Cleaned/    → One row per player ("TOT" row when traded), plus {year}TeamData.csv with one row
                    per player per team (traded players split by team)
  └── Metrics/    → Final metrics by player and year (2023–present), {year}TeamMetrics.csv for the
-                   per-team rows, AllPlayersMetrics.csv, and per-team files for the current season
+                   per-team rows, AllPlayersMetrics.csv, and per-team files for the current season.
+                   Every ratings file has G (games) and MP (minutes) next to the ratings
 
 metrics.py       → The four metric formulas (single source of truth)
 pipeline.py      → Scrape → clean → metrics → team splits → combined file
@@ -134,6 +135,17 @@ A new season needs no code edits. Pages are cached in `data/.cache` for 30 minut
 expected columns are present. `--min-minutes` drops small-sample players (per-minute
 metrics such as PER otherwise rank a 3-game player above real starters); the default
 keeps everyone so the published tables are unchanged.
+
+**Filtering small samples.** Every ratings file (`{year}Metrics.csv`, `{year}TeamMetrics.csv`,
+`AllPlayersMetrics.csv` and the `CurrentSeasonTeams/` files) has `G` and `MP` columns, so you can
+filter without joining anything. Per-minute ratings are noisy on tiny samples (in 2026 the top PER
+came from 3 games and 18 minutes), so a leaderboard should require a minimum. The site uses
+7 minutes per team game played so far; for example `df[df["MP"] >= 200]`.
+
+**Zero-minute players** (a player who appeared in a game without playing a minute) are kept, with
+`G` and `MP` filled in and an empty `NBAPER` and `WNBAPER`, because a per-minute rating does not
+exist for them. `WinScore` and `Efficiency` are per game, so they are still filled in. Each build
+prints a line naming these players, and the site treats an empty rating as "no rating".
 
 `data/Metrics/CurrentSeasonTeams/` normally holds only the highest season the data knows about
 (the seasons already in `data/Metrics` plus the ones you pass, never later than the current

@@ -1,15 +1,15 @@
-Player,Pos,WinScore,Efficiency,NBAPER,WNBAPER
-Rachel Banham,G,0.712,3.775,7.388,8.919
-Kamilla Cardoso,C,9.779,18.814,21.577,23.721
-DiJonai Carrington,G-F,0.864,5.727,9.428,10.591
-Natasha Cloud,G,5.4,13.9,13.859,14.133
-Aicha Coulibaly,G,2.617,6.033,12.54,11.271
-Skylar Diggins,G,4.158,13.263,14.801,17.537
-Rickea Jackson,F,4.25,13.0,15.588,20.821
-Gabriela Jaquez,G,2.564,6.897,9.832,11.501
-Morgan Maly,F,3.5,6.4,12.083,10.913
-Jacy Sheldon,G,1.409,6.068,8.613,8.12
-Azura Stevens,F-C,5.625,12.406,13.221,14.767
-Sydney Taylor,G,1.527,9.216,14.129,17.647
-Courtney Vandersloot,G,5.019,12.444,16.351,19.021
-Elizabeth Williams,C-F,3.591,6.545,12.589,14.404
+Player,Pos,G,MP,WinScore,Efficiency,NBAPER,WNBAPER
+Rachel Banham,G,40,550,0.712,3.775,7.388,8.919
+Kamilla Cardoso,C,43,1141,9.779,18.814,21.577,23.721
+DiJonai Carrington,G-F,11,178,0.864,5.727,9.428,10.591
+Natasha Cloud,G,40,1127,5.4,13.9,13.859,14.133
+Aicha Coulibaly,G,30,407,2.617,6.033,12.54,11.271
+Skylar Diggins,G,19,553,4.158,13.263,14.801,17.537
+Rickea Jackson,F,4,118,4.25,13.0,15.588,20.821
+Gabriela Jaquez,G,39,761,2.564,6.897,9.832,11.501
+Morgan Maly,F,5,70,3.5,6.4,12.083,10.913
+Jacy Sheldon,G,44,907,1.409,6.068,8.613,8.12
+Azura Stevens,F-C,32,784,5.625,12.406,13.221,14.767
+Sydney Taylor,G,37,761,1.527,9.216,14.129,17.647
+Courtney Vandersloot,G,27,605,5.019,12.444,16.351,19.021
+Elizabeth Williams,C-F,44,757,3.591,6.545,12.589,14.404

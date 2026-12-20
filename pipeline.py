@@ -10,6 +10,8 @@ Writes, for each season:
     data/Raw/{Y}Data.csv                      unmodified scrape
     data/Cleaned/{Y}Data.csv                  one row per player, DRB added
     data/Metrics/{Y}Metrics.csv               metrics without team
+    data/Cleaned/{Y}TeamData.csv              one row per player per team (traded players split)
+    data/Metrics/{Y}TeamMetrics.csv           metrics for those team rows (team pages use these)
     data/Metrics/CurrentSeasonTeams/{Y}Metrics.csv and {TEAM}.csv   (highest known season only; stale files pruned)
 and data/Metrics/AllPlayersMetrics.csv combining every season found on disk.
 """
@@ -89,38 +91,33 @@ def parse_raw(html: str) -> pd.DataFrame:
 
 
 # --------------------------------------------------------------------------- clean
-def clean(raw: pd.DataFrame) -> pd.DataFrame:
-    """Raw scrape -> one row per player (TOT row when traded), numeric, DRB added."""
+CORE_STATS = ["G", "MP", "FG", "FGA", "FT", "FTA", "ORB", "TRB", "AST", "STL", "BLK",
+              "TOV", "PF", "PTS"]
+
+
+def _prepare(raw: pd.DataFrame) -> pd.DataFrame:
+    """Check the layout, drop repeated header rows, blanks and exact duplicates."""
     missing = [c for c in EXPECTED_RAW if c not in raw.columns]
     if missing:
         raise ValueError(f"Raw table is missing columns {missing}; page layout changed?")
-
     df = raw[raw["Player"] != "Player"]          # repeated header rows
-    df = df.dropna(subset=["Player"]).drop_duplicates()
-    tot_players = df.loc[df["Team"] == "TOT", "Player"]
-    df = pd.concat([
-        df[df["Team"] == "TOT"],
-        df[~df["Player"].isin(tot_players) & (df["Team"] != "TOT")],
-    ], ignore_index=True)
+    return df.dropna(subset=["Player"]).drop_duplicates()
 
+
+def _finish(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop duplicate G/MP columns, make stats numeric, add DRB before TRB."""
     # Basketball-Reference repeats G and MP as "G.1"/"MP.1"; drop if present.
     df = df.drop(columns=[c for c in ("G.1", "MP.1") if c in df.columns])
-
     numeric = [c for c in df.columns if c not in TEXT_COLS]
     df[numeric] = df[numeric].apply(pd.to_numeric, errors="coerce")
 
-    core = ["G", "MP", "FG", "FGA", "FT", "FTA", "ORB", "TRB", "AST", "STL", "BLK",
-            "TOV", "PF", "PTS"]
-    bad = df[df[core].isna().any(axis=1)]
+    bad = df[df[CORE_STATS].isna().any(axis=1)]
     if len(bad):
         print(f"  WARNING: dropping {len(bad)} rows with non-numeric core stats: "
               f"{bad['Player'].tolist()[:5]}")
         df = df.drop(bad.index).reset_index(drop=True)
     if df.empty:
         raise ValueError("No player rows left after cleaning (season not started?)")
-    dup = df["Player"][df["Player"].duplicated()].unique()
-    if len(dup):
-        print(f"  WARNING: duplicate player names after cleaning: {list(dup)}")
 
     df["DRB"] = df["TRB"] - df["ORB"]
     cols = df.columns.tolist()
@@ -129,9 +126,40 @@ def clean(raw: pd.DataFrame) -> pd.DataFrame:
     return df[cols]
 
 
+def clean(raw: pd.DataFrame) -> pd.DataFrame:
+    """Raw scrape -> one row per player (TOT row when traded), numeric, DRB added."""
+    df = _prepare(raw)
+    tot_players = df.loc[df["Team"] == "TOT", "Player"]
+    df = pd.concat([
+        df[df["Team"] == "TOT"],
+        df[~df["Player"].isin(tot_players) & (df["Team"] != "TOT")],
+    ], ignore_index=True)
+
+    df = _finish(df)
+    dup = df["Player"][df["Player"].duplicated()].unique()
+    if len(dup):
+        print(f"  WARNING: duplicate player names after cleaning: {list(dup)}")
+    return df
+
+
+def clean_team_rows(raw: pd.DataFrame) -> pd.DataFrame:
+    """Raw scrape -> one row per player *per team*, never the combined TOT row.
+
+    Traded players get one row for each team they played for, holding only the
+    stats earned there. ``Partial`` is 1 for those players (a partial season with
+    that team) and 0 for everyone else, whose single row is the whole season.
+    """
+    df = _prepare(raw)
+    traded = set(df.loc[df["Team"] == "TOT", "Player"])
+    df = df[df["Team"] != "TOT"].copy()
+    df["Partial"] = df["Player"].isin(traded).astype(int)
+    return _finish(df.reset_index(drop=True))
+
+
 # ------------------------------------------------------------------------- metrics
 def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: float,
-                 refresh: bool) -> pd.DataFrame:
+                 refresh: bool):
+    """Returns (scored, team_scored): one row per player, and one row per player per team."""
     print(f"[{season}]")
     raw_path = RAW_DIR / f"{season}Data.csv"
     if from_raw:
@@ -147,7 +175,16 @@ def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: flo
     cols = [c for c in ["Player", "Team", "Pos", *METRIC_COLUMNS] if c in scored.columns]
     scored = scored[cols]
     print(f"  {len(scored)} players scored")
-    return scored
+
+    # Per-team rows (traded players split by team), kept alongside the files above.
+    team_rows = clean_team_rows(raw)
+    team_rows.to_csv(CLEAN_DIR / f"{season}TeamData.csv", **CSV_KW)
+    # Always min_minutes=0: --min-minutes filters the whole-season file, but a roster
+    # page needs every team row (the site mutes small samples itself).
+    team_scored = add_metrics(team_rows, min_minutes=0)[
+        ["Player", "Team", "Pos", *METRIC_COLUMNS]]
+    print(f"  {len(team_scored)} player-team rows scored")
+    return scored, team_scored
 
 
 FIRST_SEASON = 1997          # first WNBA season
@@ -189,10 +226,13 @@ def prune_team_files(keep: set) -> None:
             print(f"  removed stale {path.name}")
 
 
-def write_outputs(season: int, scored: pd.DataFrame, is_current: bool):
+def write_outputs(season: int, scored: pd.DataFrame, is_current: bool,
+                  team_scored: pd.DataFrame = None):
     """Write a season's files. Returns the CurrentSeasonTeams names written, or None."""
     teamless = scored.drop(columns=["Team"]).round(3)
     teamless.to_csv(METRICS_DIR / f"{season}Metrics.csv", **CSV_KW)
+    if team_scored is not None:
+        team_scored.round(3).to_csv(METRICS_DIR / f"{season}TeamMetrics.csv", **CSV_KW)
     if not is_current:
         return None
     scored.to_csv(TEAMS_DIR / f"{season}Metrics.csv", **CSV_KW)
@@ -248,9 +288,10 @@ def main(argv=None) -> int:
     for i, season in enumerate(seasons):
         if i and not args.from_raw:
             time.sleep(args.delay)
-        scored = build_season(season, args.min_minutes, args.from_raw,
-                              args.cache_ttl, args.refresh)
-        written = write_outputs(season, scored, is_current=(season == current))
+        scored, team_scored = build_season(season, args.min_minutes, args.from_raw,
+                                           args.cache_ttl, args.refresh)
+        written = write_outputs(season, scored, is_current=(season == current),
+                                team_scored=team_scored)
         if written is not None:
             current_files = written
     write_combined()

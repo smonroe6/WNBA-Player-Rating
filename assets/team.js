@@ -18,7 +18,7 @@
   var LABEL = {}; COLS.forEach(function (c) { LABEL[c.key] = c.sr || c.label; });
   var sort = Data.hasKey(LABEL, params.get("sort")) && params.get("sort") !== "rk" ? params.get("sort") : "WNBAPER";
   var dir = params.get("dir") === "asc" || params.get("dir") === "desc" ? params.get("dir") : Data.defaultDir(sort);
-  var state = { season: 0, latest: 0, data: null };
+  var state = { season: 0, latest: 0, data: null, stints: null };
 
   function teamPicker(current) {
     return '<section aria-labelledby="h-pick"><h2 id="h-pick" class="sr-only">Choose a team</h2><div class="teams">' + Data.TEAMS.map(function (t) {
@@ -35,13 +35,10 @@
     $("body").innerHTML = '<div style="margin:26px 0 56px">' + teamPicker(null) + "</div>";
   }
 
+  // Roster = per-team rows, so traded players show only what they earned with this team.
+  // The minimum minutes is the league rule (7 per team game); each row is judged on its own team minutes.
   function rowsFor() {
-    var minMP = Data.minMinutes(state.data.rows, 1);
-    var rows = state.data.rows.filter(function (r) { return r.Team === team.code; });
-    // Players under the minimum minutes always sit below the rest, so a 3-game fluke never tops the roster.
-    var q = Data.sortRows(rows.filter(function (r) { return r.MP >= minMP; }), sort, dir);
-    var low = Data.sortRows(rows.filter(function (r) { return r.MP < minMP; }), sort, dir);
-    return q.concat(low);
+    return Data.rosterRows(state.stints.rows, team.code, Data.minMinutes(state.data.rows, 1), sort, dir);
   }
 
   function headerHTML() {
@@ -61,9 +58,10 @@
     $("page-title").textContent = full;
     $("avatar").textContent = team.code;
     var best = Data.topBy(rows.slice(), "WNBAPER", 1, minMP)[0];
-    $("subtitle").textContent = state.season + " season · " + rows.length + " players" + (state.season === state.latest ? " · ratings update as games are played" : "");
+    var partials = rows.filter(function (r) { return r.Partial; }).length;
+    $("subtitle").textContent = state.season + " season · " + rows.length + " players" + (partials ? " (" + partials + " with partial seasons)" : "") + (state.season === state.latest ? " · ratings update as games are played" : "");
     $("stats").innerHTML = best
-      ? '<div class="stat"><b>' + fmt(best.WNBAPER) + '</b><span>Top WNBA PER · <a class="tl" href="player.html?name=' + encodeURIComponent(best.Player) + "&season=" + state.season + '">' + esc(best.Player) + "</a></span></div>"
+      ? '<div class="stat"><b>' + fmt(best.WNBAPER) + '</b><span>Top WNBA PER · <a class="tl" href="player.html?name=' + encodeURIComponent(best.Player) + "&season=" + state.season + '">' + esc(best.Player) + "</a>" + (best.Partial ? " (partial season; player page shows the full season)" : "") + "</span></div>"
       : "";
     var seasons = Data.seasonList(state.latest).map(function (y) {
       var on = y === state.season;
@@ -78,10 +76,11 @@
         rows.map(function (r) {
           var low = r.MP < minMP;
           return "<tr" + (low ? ' class="low"' : "") + '><td class="c-rk">' + (low ? "–" : ++rank) + '</td><td class="c-pl txt"><a href="player.html?name=' + encodeURIComponent(r.Player) + "&season=" + state.season + '">' + esc(r.Player) + "</a>" +
+            (r.Partial ? '<span class="partial">partial season · ' + r.MP.toLocaleString("en-US") + " min with " + team.code + "</span>" : "") +
             (low ? '<span class="sr-only"> (under the minimum minutes)</span>' : "") + '</td><td class="txt"><span aria-hidden="true">' + esc(r.Pos) + '</span><span class="sr-only">' + esc(Data.posName(r.Pos)) + "</span></td><td>" + r.G + "</td><td>" + fmt(r.MPG) + "</td><td>" + fmt(r.PPG) + "</td><td>" + fmt(r.RPG) + "</td><td>" + fmt(r.APG) +
             '</td><td class="m">' + fmt(r.WinScore) + '</td><td class="m">' + fmt(r.Efficiency) + '</td><td class="m">' + fmt(r.NBAPER) + '</td><td class="m main">' + fmt(r.WNBAPER) + "</td></tr>";
         }).join("") + "</tbody></table></div>" +
-        '<p class="note"><span>Muted rows are listed last and have fewer than ' + minMP + " minutes (the league minimum, 7 for each of the " + d.games + ' games teams played). Their per-minute ratings are noisy. Players traded during the season are listed under "Multiple teams" in the <a href="players.html?season=' + state.season + '&team=TOT">player table</a>, not on a team roster.</span><span><a href="players.html?season=' + state.season + "&team=" + team.code + '">Filter this team in the full player table</a></span></p>';
+        '<p class="note"><span>Players traded during the season are listed on every team they played for, marked "partial season", with only the games, minutes and ratings they earned with that team. In the <a href="players.html?season=' + state.season + '&team=TOT">player table</a> and the league rankings they appear once, under "Multiple teams", with full-season totals.</span><span>Muted rows are listed last and have fewer than ' + minMP + " minutes with this team (the league minimum, 7 for each of the " + d.games + ' games teams played). Their per-minute ratings are noisy.</span><span><a href="players.html?season=' + state.season + "&team=" + team.code + '">Filter this team in the full player table</a></span></p>';
     }
     var scrolled = $("scroller"), left = scrolled ? scrolled.scrollLeft : 0;
     $("body").innerHTML = '<nav class="seasons" aria-label="Season" style="margin-top:22px">' + seasons + "</nav><div style=\"margin-top:18px\">" + body + "</div>" +
@@ -105,7 +104,8 @@
     var y = Data.cleanSeason(wantSeason, latest.season, latest.season);
     state.season = y;
     if (!team) return chooseState();
-    return (y === latest.season ? Promise.resolve(latest) : Data.loadSeason(y)).then(function (d) { state.data = d; render(); });
+    return Promise.all([y === latest.season ? Promise.resolve(latest) : Data.loadSeason(y), Data.loadTeamSeason(y)])
+      .then(function (r) { state.data = r[0]; state.stints = r[1]; render(); });
   }).catch(function (e) {
     $("subtitle").textContent = "Something went wrong.";
     Site.showStatus($("body"), "The team data could not be loaded. (" + e.message + ")", true);

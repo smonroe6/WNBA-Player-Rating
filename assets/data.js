@@ -76,20 +76,43 @@
     return Math.round(leagueGames(rows) * MINUTES_PER_TEAM_GAME * share);
   }
 
+  // One metric row plus the counting stats it was computed from.
+  function withTotals(m, t) {
+    var g = t.G || 0;
+    return Object.assign({}, m, {
+      Team: t.Team || "", G: g, MP: t.MP || 0,
+      PTS: t.PTS || 0, TRB: t.TRB || 0, AST: t.AST || 0,
+      MPG: g ? (t.MP || 0) / g : 0, PPG: g ? (t.PTS || 0) / g : 0,
+      RPG: g ? (t.TRB || 0) / g : 0, APG: g ? (t.AST || 0) / g : 0
+    });
+  }
+
   // Join metric rows with season totals (team, games, minutes) by player name.
   function joinSeason(metrics, totals) {
     var by = {};
     totals.forEach(function (t) { by[t.Player] = t; });
+    return metrics.map(function (m) { return withTotals(m, by[m.Player] || {}); });
+  }
+
+  // Join per-team metric rows with per-team stats. A traded player has one row for
+  // each team, so the key is player + team. `Partial` is true for those rows: the
+  // stats are only what the player earned with that team.
+  function joinStints(metrics, stints) {
+    var by = {};
+    stints.forEach(function (t) { by[t.Player + "\u0000" + t.Team] = t; });
     return metrics.map(function (m) {
-      var t = by[m.Player] || {};
-      var g = t.G || 0;
-      return Object.assign({}, m, {
-        Team: t.Team || "", G: g, MP: t.MP || 0,
-        PTS: t.PTS || 0, TRB: t.TRB || 0, AST: t.AST || 0,
-        MPG: g ? (t.MP || 0) / g : 0, PPG: g ? (t.PTS || 0) / g : 0,
-        RPG: g ? (t.TRB || 0) / g : 0, APG: g ? (t.AST || 0) / g : 0
-      });
+      var t = by[m.Player + "\u0000" + m.Team] || {};
+      return Object.assign(withTotals(m, t), { Team: m.Team, Partial: t.Partial === 1 });
     });
+  }
+
+  // One team's roster from per-team rows. Players under the minimum minutes (with
+  // this team) always sit below the rest, so a 3-game fluke never tops the roster.
+  function rosterRows(stints, teamCode, minMP, sortKey, dir) {
+    var rows = stints.filter(function (r) { return r.Team === teamCode; });
+    var q = sortRows(rows.filter(function (r) { return r.MP >= minMP; }), sortKey, dir);
+    var low = sortRows(rows.filter(function (r) { return r.MP < minMP; }), sortKey, dir);
+    return q.concat(low);
   }
 
   // Lower-case, accent-free text for forgiving name search ("Juhasz" finds "Juhász").
@@ -195,7 +218,7 @@
   var api = {
     TEAMS: TEAMS, METRICS: METRICS, MINUTES_PER_TEAM_GAME: MINUTES_PER_TEAM_GAME, FIRST_SEASON: FIRST_SEASON,
     teamName: teamName, posName: posName, median: median, teamGames: teamGames, leagueGames: leagueGames,
-    minMinutes: minMinutes, joinSeason: joinSeason, topBy: topBy,
+    minMinutes: minMinutes, joinSeason: joinSeason, joinStints: joinStints, rosterRows: rosterRows, topBy: topBy,
     qualified: qualified, leagueStats: leagueStats, rankOf: rankOf, findPlayer: findPlayer, suggestNames: suggestNames,
     teamByCode: teamByCode, cleanSeason: cleanSeason, hasKey: hasKey, initials: initials,
     norm: norm, filterRows: filterRows, sortRows: sortRows, defaultDir: defaultDir
@@ -214,6 +237,14 @@
       var rows = joinSeason(r[0].rows, r[1].rows);
       return { season: year, rows: rows, games: leagueGames(rows) };
     });
+  }
+
+  // One season's per-team rows (traded players split by team) for roster pages.
+  function loadTeamSeason(year) {
+    return Promise.all([
+      Site.loadCSV("data/Metrics/" + year + "TeamMetrics.csv"),
+      Site.loadCSV("data/Cleaned/" + year + "TeamData.csv")
+    ]).then(function (r) { return { season: year, rows: joinStints(r[0].rows, r[1].rows) }; });
   }
 
   // The newest season that has data files, trying this year first and stepping back.
@@ -236,5 +267,5 @@
     return out;
   }
 
-  root.Data = Object.assign({}, api, { loadSeason: loadSeason, loadLatestSeason: loadLatestSeason, seasonList: seasonList });
+  root.Data = Object.assign({}, api, { loadSeason: loadSeason, loadTeamSeason: loadTeamSeason, loadLatestSeason: loadLatestSeason, seasonList: seasonList });
 })(typeof window !== "undefined" ? window : globalThis);

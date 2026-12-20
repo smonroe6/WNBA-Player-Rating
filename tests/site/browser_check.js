@@ -24,10 +24,18 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); res.end(fs.readFileSync(f));
 });
 
+// Text that must be on a page (a real player-and-team case, not just "no errors").
+const EXPECT = {
+  "team.html?team=PHO&season=2026": ["DeWanna Bonner", "partial season · 1,021 min with PHO"],
+  "team.html?team=ATL&season=2026": ["DeWanna Bonner", "partial season · 104 min with ATL"]
+};
+
 const SEED = [
   "index.html", "players.html", "players.html?season=2024&team=LVA&q=wil", "players.html?q=zzzz",
   "player.html?name=A%27ja%20Wilson", "player.html?name=nobody", "team.html", "team.html?team=LVA",
   "team.html?team=TOR&season=2025", "team.html?team=XXX", "404.html",
+  // traded players appear on each team they played for, marked as a partial season
+  "team.html?team=PHO&season=2026", "team.html?team=ATL&season=2026",
   // odd parameters must fall back safely, never show an error page
   "team.html?team=LVA&season=2025.5&sort=__proto__", "players.html?season=2025.5&sort=constructor&dir=asc", "player.html?name=A%27ja%20Wilson&season=abc"
 ];
@@ -61,6 +69,10 @@ const SEED = [
     if (!meta.h1 || meta.h1 !== 1) errs.push("h1 count " + meta.h1);
     if (!meta.lang) errs.push("no html lang");
     if (rel !== "404.html" && (!meta.desc || !meta.og)) errs.push("missing description or og:title");
+    for (const want of EXPECT[rel] || []) {
+      const text = await page.evaluate(() => document.body.innerText);
+      if (!text.includes(want)) errs.push("expected text not found: " + want);
+    }
     await page.evaluate(axeSource);
     const axe = await page.evaluate(() => axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] }));
     axe.violations.forEach((v) => errs.push(`axe ${v.impact} ${v.id}: ${v.help} (${v.nodes.length} nodes, e.g. ${v.nodes[0].target.join(" ")})`));

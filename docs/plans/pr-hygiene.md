@@ -72,9 +72,9 @@
 
 ### Phase 4: repo settings and labels (R9, R10, R11)
 
-- [ ] Re-verify R10: `git ls-remote --heads origin` shows only `main` and this feature branch (once pushed).
-- [ ] Re-verify R11: `gh issue list --state all --limit 200 --json number,labels` has no issue with an empty label list; `gh label list` has the four names.
-- [ ] R9: **ask the user first**, then run `gh api -X PATCH repos/smonroe6/WNBA-Player-Rating -F delete_branch_on_merge=true` and confirm `gh api repos/smonroe6/WNBA-Player-Rating --jq .delete_branch_on_merge` prints `true`.
+- [x] Re-verify R10: `git ls-remote --heads origin` shows only `main` and this feature branch (once pushed).
+- [x] Re-verify R11: `gh issue list --state all --limit 200 --json number,labels` has no issue with an empty label list; `gh label list` has the four names.
+- [x] R9: **ask the user first**, then run `gh api -X PATCH repos/smonroe6/WNBA-Player-Rating -F delete_branch_on_merge=true` and confirm `gh api repos/smonroe6/WNBA-Player-Rating --jq .delete_branch_on_merge` prints `true`.
 - **Done when:** all three checks print the expected output. The setting is outside the diff, so the PR body states it.
 
 ### Phase 5: full local check, then both QA reviews, before any PR (R12)

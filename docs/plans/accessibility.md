@@ -64,11 +64,17 @@ What nobody has done yet: a real screen reader pass, a keyboard walkthrough of e
 
 ### Phase 2: Keyboard, zoom and text spacing (R3, R4, R5)
 
-- [ ] Walk every page by keyboard. Record tab stops and anything odd in the plan.
-- [ ] Emulate 320 px and 200% zoom, and apply the text-spacing styles, on the four main pages.
-- [ ] Fix what breaks, with a test where a test makes sense.
+- [x] Walk every page by keyboard. Record tab stops and anything odd in the plan.
+- [x] Emulate 320 px and 200% zoom, and apply the text-spacing styles, on the four main pages.
+- [x] Fix what breaks, with a test where a test makes sense.
 
 **Done when:** each page has a "pass" or a listed fix in this plan, and the probe shows no page-level horizontal overflow.
+
+**Result (2026-12-20):**
+- Keyboard: on index, players, player, team (with and without a team) and 404, tab order follows the page order. No positive `tabindex`, no CSS reordering. Enter and Space work on the formula toggles, metric buttons and sort buttons, and Enter follows player links. Not tested here: changing the team filter with the keyboard (headless Chrome does not act on arrow keys in a closed select). That goes in the VoiceOver script in phase 4, where a person can try it.
+- Zoom: 200% (640px) and 400% (320px) show no sideways page scroll and no clipped text.
+- Text spacing: at 320px, the header nav pushed the page 23px past the edge on every page, and the Connecticut Sun team page was 2px too wide. Fixed by letting the nav wrap and letting the page heading blocks shrink (`assets/site.css`).
+- New check in `browser_check.js`: every page, at 320px with the text-spacing styles, must not scroll sideways. It failed on the nav before the fix. Now 162 pages, 0 problems; 112 Python and 60 JS tests pass.
 
 ### Phase 3: Contrast, motion, forced colors, titles, empty states (R6, R8, R9, R10)
 

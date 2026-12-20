@@ -20,7 +20,7 @@ h1,h2,h3{font-family:var(--display);line-height:1.05;margin:0}
 .top .wrap{display:flex;align-items:center;flex-wrap:wrap;gap:4px 28px;min-height:60px;padding-top:4px;padding-bottom:4px}
 .brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:800 1.25rem/1 var(--display);font-stretch:75%;letter-spacing:.02em}
 .brand svg{width:26px;height:26px}
-.top nav{display:flex;gap:4px;margin-left:auto}
+.top nav{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto;max-width:100%}
 .top nav a{color:var(--mute-d);text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:var(--r-sm);font-weight:500;font-size:1rem}
 .top nav a:hover,.top nav a[aria-current]{color:#fff;background:var(--ink-2)}
 .top nav a[aria-current]{box-shadow:inset 0 -3px 0 var(--highlight)}
@@ -76,6 +76,7 @@ footer a{color:var(--link-d)} footer p{margin:0 0 6px;max-width:60ch}
 /* table page */
 .pagehead{background:var(--ink);color:#fff;padding:34px 0 28px}
 .pagehead h1{font-size:clamp(2rem,4.6vw,3.2rem);font-stretch:72%;font-weight:850}
+.pagehead .wrap>*{min-width:0} .pagehead h1,.pagehead p{overflow-wrap:anywhere}
 .pagehead p{color:var(--mute-d);margin:8px 0 0}
 .controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:26px 0 16px}
 .field{display:flex;flex-direction:column;gap:4px;font-size:.875rem;font-weight:600;color:var(--muted)}

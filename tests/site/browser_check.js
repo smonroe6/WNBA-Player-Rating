@@ -99,6 +99,11 @@ const SEED = [
       }
       [...new Set(noFocus)].slice(0, 3).forEach((s) => errs.push("no visible keyboard focus: " + s));
     }
+    // reflow (WCAG 1.4.10) and text spacing (1.4.12): at 320px wide, with the spacing the criterion names, the page must not scroll sideways
+    await page.setViewport({ width: 320, height: 800 });
+    await page.addStyleTag({ content: "*{line-height:1.5 !important;letter-spacing:.12em !important;word-spacing:.16em !important}" });
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    if (over > 0) errs.push("page scrolls sideways at 320px with text spacing (" + over + "px too wide)");
     // follow internal links
     for (const h of meta.links) {
       if (/^(https?:|mailto:|#)/.test(h) && !h.startsWith(base)) continue;

@@ -229,3 +229,92 @@ test("hasKey ignores inherited names so ?sort=constructor is not a column", () =
   for (const k of ["__proto__", "constructor", "toString", "hasOwnProperty", "nope", null, undefined])
     assert.strictEqual(D.hasKey(cols, k), false, String(k));
 });
+
+/* ---------- per-team rows (traded players on each team's roster) ---------- */
+
+const loadStints = (y) => D.joinStints(load(`data/Metrics/${y}TeamMetrics.csv`), load(`data/Cleaned/${y}TeamData.csv`));
+const loadLeague = (y) => D.joinSeason(load(`data/Metrics/${y}Metrics.csv`), load(`data/Cleaned/${y}Data.csv`));
+
+test("Bonner is on the 2026 Phoenix roster with 37 games and 1,021 minutes, marked partial", () => {
+  const min = D.minMinutes(loadLeague(2026), 1);
+  const phx = D.rosterRows(loadStints(2026), "PHO", min, "WNBAPER", "desc");
+  const b = phx.find((r) => r.Player === "DeWanna Bonner");
+  assert.ok(b, "Bonner missing from Phoenix roster");
+  assert.strictEqual(b.G, 37);
+  assert.strictEqual(b.MP, 1021);
+  assert.strictEqual(b.Partial, true);
+  assert.ok(b.MP >= min, "her Phoenix minutes qualify for the roster ranking");
+});
+
+test("the minimum-minutes rule uses minutes with that team", () => {
+  const min = D.minMinutes(loadLeague(2026), 1);            // 308
+  const atl = D.rosterRows(loadStints(2026), "ATL", min, "WNBAPER", "desc");
+  const idx = atl.findIndex((r) => r.Player === "DeWanna Bonner");
+  assert.ok(idx >= 0);
+  assert.strictEqual(atl[idx].MP, 104);                      // 104 < 308 although her season total is 1,125
+  assert.ok(atl.slice(idx + 1).every((r) => r.MP < min), "only muted rows after her");
+  assert.ok(atl.slice(0, idx).some((r) => r.MP >= min));
+});
+
+test("roster rows use stats earned with that team, not the season total", () => {
+  const stints = loadStints(2026), league = loadLeague(2026);
+  const total = league.find((r) => r.Player === "DeWanna Bonner");
+  const pho = stints.find((r) => r.Player === "DeWanna Bonner" && r.Team === "PHO");
+  assert.strictEqual(total.Team, "TOT");
+  assert.ok(pho.PTS < total.PTS && pho.MP < total.MP);
+  assert.notStrictEqual(pho.WNBAPER, total.WNBAPER);
+});
+
+for (const y of [2023, 2024, 2025, 2026]) {
+  test(`${y}: league rankings still count each player once, using TOT`, () => {
+    const league = loadLeague(y);
+    assert.strictEqual(new Set(league.map((r) => r.Player)).size, league.length);
+    assert.ok(league.some((r) => r.Team === "TOT"));
+    const stints = loadStints(y);
+    // team rows never replace the league view: same threshold either way
+    assert.strictEqual(D.leagueGames(stints), D.leagueGames(league));
+    assert.strictEqual(D.minMinutes(stints, 1), D.minMinutes(league, 1));
+  });
+
+  test(`${y}: every traded player has a roster row for each team, adding up to TOT`, () => {
+    const league = loadLeague(y), stints = loadStints(y);
+    const traded = league.filter((r) => r.Team === "TOT");
+    assert.ok(traded.length > 0);
+    traded.forEach((t) => {
+      const mine = stints.filter((r) => r.Player === t.Player);
+      assert.ok(mine.length >= 2, t.Player + " should have 2+ team rows");
+      assert.ok(mine.every((r) => r.Partial === true && r.Team !== "TOT"));
+      assert.strictEqual(mine.reduce((a, r) => a + r.G, 0), t.G, t.Player + " games");
+      assert.strictEqual(mine.reduce((a, r) => a + r.MP, 0), t.MP, t.Player + " minutes");
+      assert.strictEqual(mine.reduce((a, r) => a + r.PTS, 0), t.PTS, t.Player + " points");
+    });
+  });
+
+  test(`${y}: single-team players look the same in team rows and league rows, and are not partial`, () => {
+    const league = loadLeague(y), stints = loadStints(y);
+    const byName = {}; stints.forEach((r) => { (byName[r.Player] = byName[r.Player] || []).push(r); });
+    league.filter((r) => r.Team !== "TOT").forEach((l) => {
+      const s = byName[l.Player];
+      assert.strictEqual(s.length, 1, l.Player);
+      assert.strictEqual(s[0].Partial, false);
+      ["Team", "G", "MP", "PTS", "WNBAPER", "WinScore"].forEach((k) => assert.strictEqual(s[0][k], l[k], l.Player + " " + k));
+    });
+  });
+}
+
+test("rosterRows lists qualified players by the chosen sort, then muted rows", () => {
+  const rows = [
+    { Player: "A", Team: "X", MP: 400, WNBAPER: 10 }, { Player: "B", Team: "X", MP: 50, WNBAPER: 40 },
+    { Player: "C", Team: "X", MP: 500, WNBAPER: 20 }, { Player: "D", Team: "Y", MP: 900, WNBAPER: 99 }
+  ];
+  assert.deepStrictEqual(D.rosterRows(rows, "X", 300, "WNBAPER", "desc").map((r) => r.Player), ["C", "A", "B"]);
+  assert.deepStrictEqual(D.rosterRows(rows, "X", 300, "WNBAPER", "asc").map((r) => r.Player), ["A", "C", "B"]);
+  assert.deepStrictEqual(D.rosterRows(rows, "Z", 300, "WNBAPER", "desc"), []);
+});
+
+test("joinStints keys on player and team so a traded player's rows do not collide", () => {
+  const metrics = [{ Player: "P", Team: "A", WNBAPER: 1 }, { Player: "P", Team: "B", WNBAPER: 2 }];
+  const stints = [{ Player: "P", Team: "A", G: 3, MP: 30, Partial: 1 }, { Player: "P", Team: "B", G: 7, MP: 70, Partial: 1 }];
+  const out = D.joinStints(metrics, stints);
+  assert.deepStrictEqual(out.map((r) => [r.Team, r.G, r.MP, r.Partial]), [["A", 3, 30, true], ["B", 7, 70, true]]);
+});

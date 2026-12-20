@@ -230,6 +230,7 @@ table.plain{min-width:760px} table.plain th,table.plain td{text-align:right} tab
 table.plain thead th{position:static;border-bottom:2px solid var(--ink);padding:10px 14px}
 table.plain tr[aria-current] td{background:var(--teal-l)}
 .tablewrap table.roster tr.low td{color:var(--muted)}
+.tablewrap table.roster .partial{display:block;font-size:.875rem;font-weight:400;color:var(--muted)}
 .tablewrap table.roster tr.low td.main{font-weight:600}
 .panel.empty{margin:26px 0 56px;max-width:640px}
 .sugg{margin:0 0 16px;padding-left:20px} .sugg a{display:inline-block;padding:6px 0}

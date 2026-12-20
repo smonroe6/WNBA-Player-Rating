@@ -36,9 +36,10 @@ sends them to the matching new page.
 ```
 📁 data/
  ├── Raw/        → Unmodified data scraped from Basketball-Reference
- ├── Cleaned/    → Filtered to remove duplicates and keep "TOT" rows only
- └── Metrics/    → Final metrics by player and year (2023–present), plus
-                   AllPlayersMetrics.csv and per-team files for the current season
+ ├── Cleaned/    → One row per player ("TOT" row when traded), plus {year}TeamData.csv with one row
+                   per player per team (traded players split by team)
+ └── Metrics/    → Final metrics by player and year (2023–present), {year}TeamMetrics.csv for the
+                   per-team rows, AllPlayersMetrics.csv, and per-team files for the current season
 
 metrics.py       → The four metric formulas (single source of truth)
 pipeline.py      → Scrape → clean → metrics → team splits → combined file
@@ -70,6 +71,8 @@ Browser checks (console errors, failed requests, internal links, page metadata a
 npm ci
 node tests/site/browser_check.js        # add --chrome "/path/to/chrome" if Chrome is elsewhere
 ```
+
+Traded players: the player table, rankings and `{year}Metrics.csv` count each player once, using the combined "TOT" row. Team pages use `{year}TeamData.csv` and `{year}TeamMetrics.csv` instead, where a traded player has one row per team with only the stats earned there (shown as a "partial season"). The pipeline test checks that a traded player's team rows add up to the TOT row in every season.
 
 Pull requests to `main` run all of these automatically (`.github/workflows/pr-checks.yml`): the Python tests, the JavaScript tests on Node 22, a `--from-raw` rebuild that must leave `data/` unchanged, and the browser checks.
 
@@ -148,11 +151,9 @@ python -m pytest
 ## ✅ Future Enhancements
 
 - Add per-possession and pace-adjusted stats
-- Split traded players' stats by team, so they appear on each team's roster (the data currently has one combined "TOT" row)
 - Compare two players side by side
 - Extend the player page into a career summary (it already charts WNBA PER by season)
 - Enable the scheduled refresh in `.github/workflows/update-metrics.yml` (the cron is currently commented out)
-- Run the browser checks (`tests/site/browser_check.js`) automatically on each pull request
 - Test the site with a screen reader (VoiceOver) and in Safari and Firefox
 
 ## 🤝 Connect

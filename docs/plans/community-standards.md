@@ -101,7 +101,7 @@ A support file, funding file, CODEOWNERS, discussions, and a changelog. None of 
 
 A fresh agent reviewed the branch against R1 to R16. Met: R1 to R5, R9 to R11, R16. Findings and what I did:
 
-- **High: the security link depends on private reporting, which is off.** `SECURITY.md` and `config.yml` send people to "Report a vulnerability". Added a fallback to `SECURITY.md` (open an issue asking for a private route). Turning the setting on is still the owner's call and must happen before merge (R8 is now done: the owner said yes and the setting is on).
+- **High: the security link depends on private reporting, which is off.** `SECURITY.md` and `config.yml` send people to "Report a vulnerability". (Later, once the setting was on, GitHub showed its own "Report a security vulnerability" entry in the issue chooser, so the `config.yml` link was removed as a duplicate in `fix/remove-duplicate-security-link`. `SECURITY.md` still points to the Security tab.) Added a fallback to `SECURITY.md` (open an issue asking for a private route). Turning the setting on is still the owner's call and must happen before merge (R8 is now done: the owner said yes and the setting is on).
 - **Medium: no contact link for questions (R12).** Added a "Question" link to `config.yml`.
 - **Medium: conduct reports start with a public issue.** Kept, per D1, but it is a real weakness: the reporter has no private channel until the owner replies somewhere else. Listed as a known gap in the PR. An email address would fix it.
 - **Low:** `SECURITY.md` says "I'll try to reply within a week"; the owner should confirm that is realistic. Added the `--chrome` note for non-macOS users and a link to the PR template in `CONTRIBUTING.md`. The README heading keeps the README's own emoji style.

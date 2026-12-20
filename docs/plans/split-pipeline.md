@@ -76,9 +76,9 @@ Each phase ends with the full test suite green and the byte-for-byte rebuild che
 
 ### Phase 2: `clean.py` (R2, R6, R7, R9)
 
-- [ ] Move the clean names to `clean.py`; `build_season` calls `clean.clean(raw)` and `clean.clean_team_rows(raw)`. `SeasonNotStarted` is imported where `main` catches it.
-- [ ] Update test imports (`from pipeline import clean` becomes `from clean import clean`, `pipeline.SeasonNotStarted` becomes `clean.SeasonNotStarted`).
-- [ ] Add `tests/test_module_boundaries.py`: parses `clean.py` and asserts it imports neither `requests` nor `pathlib`; asserts `requests` is imported only by `fetch.py` among the root modules. Run it first against the unsplit tree and see it fail.
+- [x] Move the clean names to `clean.py`; `build_season` calls `clean.clean(raw)` and `clean.clean_team_rows(raw)`. `SeasonNotStarted` is imported where `main` catches it.
+- [x] Update test imports (`from pipeline import clean` becomes `from clean import clean`, `pipeline.SeasonNotStarted` becomes `clean.SeasonNotStarted`).
+- [x] Add `tests/test_module_boundaries.py`: parses `clean.py` and asserts it imports neither `requests` nor `pathlib`; asserts `requests` is imported only by `fetch.py` among the root modules. Run it first against the unsplit tree and see it fail.
 
 **Done when:** full tests pass, `git status --porcelain` empty, rebuild unchanged.
 

@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 
 import metrics
-from pipeline import clean
+from clean import clean
 
 
 @pytest.fixture

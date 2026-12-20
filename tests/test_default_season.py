@@ -6,6 +6,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+import clean
 import fetch
 import pipeline
 import seasons
@@ -80,4 +81,4 @@ def test_layout_change_is_not_mistaken_for_an_unstarted_season(sandbox, monkeypa
     raw.to_csv(sandbox / "Raw" / "2027Data.csv", index=False)
     with pytest.raises(ValueError) as err:
         pipeline.main(["--from-raw"])
-    assert not isinstance(err.value, pipeline.SeasonNotStarted)
+    assert not isinstance(err.value, clean.SeasonNotStarted)

@@ -26,6 +26,7 @@ from pathlib import Path
 
 import pandas as pd
 
+import clean
 import fetch
 import seasons
 from metrics import CONTEXT_COLUMNS, METRIC_COLUMNS, add_metrics
@@ -36,79 +37,6 @@ CLEAN_DIR = ROOT / "data" / "Cleaned"
 METRICS_DIR = ROOT / "data" / "Metrics"
 TEAMS_DIR = METRICS_DIR / "CurrentSeasonTeams"
 CSV_KW = dict(index=False, sep=",", encoding="utf-8", lineterminator="\n")
-TEXT_COLS = ["Player", "Team", "Pos"]
-EXPECTED_RAW = ["Player", "Team", "Pos", "G", "MP", "GS", "FG", "FGA", "FT", "FTA",
-                "ORB", "TRB", "AST", "STL", "BLK", "TOV", "PF", "PTS"]
-
-
-class SeasonNotStarted(ValueError):
-    """The season's page exists but has no player rows yet."""
-
-
-# --------------------------------------------------------------------------- clean
-CORE_STATS = ["G", "MP", "FG", "FGA", "FT", "FTA", "ORB", "TRB", "AST", "STL", "BLK",
-              "TOV", "PF", "PTS"]
-
-
-def _prepare(raw: pd.DataFrame) -> pd.DataFrame:
-    """Check the layout, drop repeated header rows, blanks and exact duplicates."""
-    missing = [c for c in EXPECTED_RAW if c not in raw.columns]
-    if missing:
-        raise ValueError(f"Raw table is missing columns {missing}; page layout changed?")
-    df = raw[raw["Player"] != "Player"]          # repeated header rows
-    return df.dropna(subset=["Player"]).drop_duplicates()
-
-
-def _finish(df: pd.DataFrame) -> pd.DataFrame:
-    """Drop duplicate G/MP columns, make stats numeric, add DRB before TRB."""
-    # Basketball-Reference repeats G and MP as "G.1"/"MP.1"; drop if present.
-    df = df.drop(columns=[c for c in ("G.1", "MP.1") if c in df.columns])
-    numeric = [c for c in df.columns if c not in TEXT_COLS]
-    df[numeric] = df[numeric].apply(pd.to_numeric, errors="coerce")
-
-    bad = df[df[CORE_STATS].isna().any(axis=1)]
-    if len(bad):
-        print(f"  WARNING: dropping {len(bad)} rows with non-numeric core stats: "
-              f"{bad['Player'].tolist()[:5]}")
-        df = df.drop(bad.index).reset_index(drop=True)
-    if df.empty:
-        raise SeasonNotStarted("No player rows left after cleaning (season not started?)")
-
-    df["DRB"] = df["TRB"] - df["ORB"]
-    cols = df.columns.tolist()
-    cols.remove("DRB")
-    cols.insert(cols.index("TRB"), "DRB")
-    return df[cols]
-
-
-def clean(raw: pd.DataFrame) -> pd.DataFrame:
-    """Raw scrape -> one row per player (TOT row when traded), numeric, DRB added."""
-    df = _prepare(raw)
-    tot_players = df.loc[df["Team"] == "TOT", "Player"]
-    df = pd.concat([
-        df[df["Team"] == "TOT"],
-        df[~df["Player"].isin(tot_players) & (df["Team"] != "TOT")],
-    ], ignore_index=True)
-
-    df = _finish(df)
-    dup = df["Player"][df["Player"].duplicated()].unique()
-    if len(dup):
-        print(f"  WARNING: duplicate player names after cleaning: {list(dup)}")
-    return df
-
-
-def clean_team_rows(raw: pd.DataFrame) -> pd.DataFrame:
-    """Raw scrape -> one row per player *per team*, never the combined TOT row.
-
-    Traded players get one row for each team they played for, holding only the
-    stats earned there. ``Partial`` is 1 for those players (a partial season with
-    that team) and 0 for everyone else, whose single row is the whole season.
-    """
-    df = _prepare(raw)
-    traded = set(df.loc[df["Team"] == "TOT", "Player"])
-    df = df[df["Team"] != "TOT"].copy()
-    df["Partial"] = df["Player"].isin(traded).astype(int)
-    return _finish(df.reset_index(drop=True))
 
 
 # ------------------------------------------------------------------------- metrics
@@ -134,7 +62,7 @@ def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: flo
     else:
         raw = fetch.parse_raw(fetch.fetch_html(season, cache_ttl, refresh=refresh))
 
-    cleaned = clean(raw)
+    cleaned = clean.clean(raw)
     if not from_raw:                 # only keep the page once it cleaned: no empty-season files
         raw.to_csv(raw_path, **CSV_KW)
     cleaned.to_csv(CLEAN_DIR / f"{season}Data.csv", **CSV_KW)
@@ -144,7 +72,7 @@ def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: flo
     print(f"  {len(scored)} players scored")
 
     # Per-team rows (traded players split by team), kept alongside the files above.
-    team_rows = clean_team_rows(raw)
+    team_rows = clean.clean_team_rows(raw)
     team_rows.to_csv(CLEAN_DIR / f"{season}TeamData.csv", **CSV_KW)
     # Always min_minutes=0: --min-minutes filters the whole-season file, but a roster
     # page needs every team row (the site mutes small samples itself).
@@ -259,7 +187,7 @@ def main(argv=None) -> int:
     if defaulted:
         try:
             first = build_season(to_build[0], args.min_minutes, args.from_raw, args.cache_ttl, args.refresh)
-        except SeasonNotStarted as err:      # only this: a layout change must still fail loudly
+        except clean.SeasonNotStarted as err:      # only this: a layout change must still fail loudly
             print(f"  {to_build[0]} has no data yet ({err}); using {to_build[0] - 1} instead")
             to_build = [to_build[0] - 1]
     # CurrentSeasonTeams only ever holds the highest season the data knows about,

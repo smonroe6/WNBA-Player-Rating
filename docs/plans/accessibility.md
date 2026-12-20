@@ -103,11 +103,13 @@ What nobody has done yet: a real screen reader pass, a keyboard walkthrough of e
 
 ### Phase 5: Say it and keep it (R12, R13, R14)
 
-- [ ] Add the accessibility note (per D2).
+- [x] Add the accessibility note (per D2). README section "Accessibility", plus an "Accessibility" link in the site footer that points to it on GitHub. The link goes to the README on `main`, so it lands on the section only after this branch merges.
 - [ ] After the community-standards PR merges: add an "Accessibility problem" issue form and a short paragraph in `CONTRIBUTING.md`.
-- [ ] Unslop pass on the new prose.
+- [x] Unslop pass on the new prose (no em dashes, plain words, sentence-case heading, no emoji; `grep` on the new section prints 0).
 
 **Done when:** the note is live, links work, and `grep -c '—'` prints 0 on the new files.
+
+**Left open:** the "Accessibility problem" issue form and the paragraph in `CONTRIBUTING.md` cannot go in yet. Both files live on `feature/community-standards`, which is not merged (D3). Until then the README note sends people to the general new-issue page. R13 stays open.
 
 ### Phase 6: Review and ship (R1 to R14)
 

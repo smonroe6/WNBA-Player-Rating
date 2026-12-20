@@ -29,6 +29,7 @@ import seasons
 import write
 from metrics import CONTEXT_COLUMNS, METRIC_COLUMNS, add_metrics
 
+
 def _log_zero_minutes(scored: pd.DataFrame) -> None:
     """Zero-minute rows are kept with a blank PER (issue #19); say who they are.
 

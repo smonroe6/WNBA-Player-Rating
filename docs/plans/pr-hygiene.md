@@ -81,10 +81,10 @@
 
 Purpose: nothing is pushed until it is already clean, so CI runs once.
 
-- [ ] Run everything CI runs, locally: `python check_repo_files.py`, `python -m pytest -q`, `node --test tests/site/*.test.js`, `python pipeline.py --season 2023 2024 2025 2026 --from-raw` followed by `git status --porcelain -- data` (must be empty), and `node tests/site/browser_check.js --chrome "<local Chrome>"` if Chrome is available (otherwise say so).
-- [ ] Self-review: read `git diff main...HEAD` in full. Look for false positives on legitimate files (a new season file, `last_updated.txt`), regex gaps (case, nested paths), and a template that is too long.
-- [ ] Independent review: start a fresh subagent (not a fork) with no session history. Give it only the branch name `feature/pr-hygiene-checks`, the base `main`, and the plan path `docs/plans/pr-hygiene.md`; no PR exists yet, so it reviews `git diff main...feature/pr-hygiene-checks`. It judges each of R1 to R12 as met, partly met or missing, hunts for bugs and weak tests, runs the tests itself, and reports file, line, severity and a concrete failing case. Report only, no edits.
-- [ ] Fix valid findings and re-run the Phase 5 local checks. A substantial fix gets a second fresh review. Disagreements go to the user with a reason.
+- [x] Run everything CI runs, locally: `python check_repo_files.py`, `python -m pytest -q`, `node --test tests/site/*.test.js`, `python pipeline.py --season 2023 2024 2025 2026 --from-raw` followed by `git status --porcelain -- data` (must be empty), and `node tests/site/browser_check.js --chrome "<local Chrome>"` if Chrome is available (otherwise say so).
+- [x] Self-review: read `git diff main...HEAD` in full. Look for false positives on legitimate files (a new season file, `last_updated.txt`), regex gaps (case, nested paths), and a template that is too long.
+- [x] Independent review: start a fresh subagent (not a fork) with no session history. Give it only the branch name `feature/pr-hygiene-checks`, the base `main`, and the plan path `docs/plans/pr-hygiene.md`; no PR exists yet, so it reviews `git diff main...feature/pr-hygiene-checks`. It judges each of R1 to R12 as met, partly met or missing, hunts for bugs and weak tests, runs the tests itself, and reports file, line, severity and a concrete failing case. Report only, no edits.
+- [x] Fix valid findings and re-run the Phase 5 local checks. A substantial fix gets a second fresh review. Disagreements go to the user with a reason.
 - **Done when:** both reviews are clean or answered, and the local suite is green after the last change.
 
 ### Phase 6: push, open the PR, confirm first-run green (R1, R12)

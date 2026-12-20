@@ -11,8 +11,8 @@ import subprocess
 import sys
 from pathlib import PurePosixPath
 
-JUNK_NAMES = {".DS_Store", "Thumbs.db"}
-JUNK_NAME_PATTERNS = [r"\._.*", r".*\.pyc"]
+JUNK_NAMES = {".ds_store", "thumbs.db", "desktop.ini"}      # compared lowercase
+JUNK_NAME_PATTERNS = [r"\._.*", r".*\.py[co]"]
 JUNK_DIRS = {"__pycache__"}
 
 ALLOWED_DATA = [
@@ -31,7 +31,7 @@ SEASON_FILE = re.compile(r"data/Metrics/CurrentSeasonTeams/\d{4}Metrics\.csv")
 
 def _is_junk(path: str) -> bool:
     parts = PurePosixPath(path).parts
-    name = parts[-1]
+    name = parts[-1].lower()
     return (name in JUNK_NAMES
             or any(re.fullmatch(p, name) for p in JUNK_NAME_PATTERNS)
             or any(d in JUNK_DIRS for d in parts[:-1]))

@@ -30,7 +30,7 @@ def test_a_future_season_is_allowed():
 
 @pytest.mark.parametrize("path", [
     ".DS_Store", "data/Metrics/.DS_Store", "assets/sub/.DS_Store",
-    "Thumbs.db", "assets/._site.css", "pipeline.pyc", "tests/__pycache__/x.cpython-312.pyc",
+    "Thumbs.db", "thumbs.db", "assets/DESKTOP.INI", "assets/._site.css", "pipeline.pyc", "x.pyo", "tests/__pycache__/x.cpython-312.pyc",
 ])
 def test_junk_files_fail(path):
     assert len(find_problems(CLEAN + [path])) == 1
@@ -61,10 +61,10 @@ def test_every_problem_is_listed():
     assert len(find_problems(["a/.DS_Store", "b/.DS_Store", "data/x.csv"])) == 3
 
 
-def test_real_tracked_files_pass():
+def test_real_tracked_files_pass(monkeypatch):
     """The repo as it stands must not trip its own check."""
-    out = subprocess.run(["git", "ls-files"], cwd=REPO, capture_output=True, text=True, check=True)
-    assert find_problems(out.stdout.splitlines()) == []
+    monkeypatch.chdir(REPO)
+    assert find_problems(check_repo_files.tracked_files()) == []
 
 
 def test_tracked_files_keeps_non_ascii_names(tmp_path, monkeypatch):
@@ -73,6 +73,18 @@ def test_tracked_files_keeps_non_ascii_names(tmp_path, monkeypatch):
     subprocess.run(["git", "add", "."], cwd=tmp_path, check=True)
     monkeypatch.chdir(tmp_path)
     assert check_repo_files.tracked_files() == ["Geiselsöder.csv"]
+
+
+def test_script_exits_1_in_a_real_repo_with_a_forced_junk_file(tmp_path):
+    def git(*a):
+        subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True)
+    git("init", "-q")
+    (tmp_path / ".DS_Store").write_text("x")
+    git("add", "-f", ".DS_Store")
+    run = subprocess.run(["python3", str(REPO / "check_repo_files.py")], cwd=tmp_path,
+                         capture_output=True, text=True)
+    assert run.returncode == 1
+    assert ".DS_Store" in run.stdout
 
 
 def test_main_exits_nonzero_on_problems(monkeypatch, capsys):

@@ -123,7 +123,7 @@ pip install -r requirements.txt
 
 ### 3. Run the pipeline
 
-python pipeline.py                      # current calendar year
+python pipeline.py                      # current season (last year until May)
 python pipeline.py --season 2026        # a specific season
 python pipeline.py --season 2025 2026   # several seasons
 python pipeline.py --season 2026 --from-raw   # rebuild from data/Raw, no network

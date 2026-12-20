@@ -193,7 +193,22 @@ def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: flo
     return scored, team_scored
 
 
+def _today() -> dt.date:
+    return dt.date.today()      # one place to patch in tests
+
+
 FIRST_SEASON = 1997          # first WNBA season
+SEASON_START_MONTH = 5       # the WNBA season opens in May; before that, "current" is last year
+
+
+def default_season(today: dt.date = None) -> int:
+    """The season to refresh when --season is not given.
+
+    From January to April the new season has not started, so this is last year's;
+    from May on it is this year's. (If May has no player rows yet, main falls back.)
+    """
+    today = today or _today()
+    return today.year if today.month >= SEASON_START_MONTH else today.year - 1
 MIN_TEAM_FRACTION = 0.8      # prune only if the new team set is at least this complete
 
 
@@ -203,7 +218,7 @@ def known_seasons(requested) -> set:
     Nothing later than the current calendar year counts, so a stray file or a
     typo cannot become the "current" season.
     """
-    this_year = dt.date.today().year
+    this_year = _today().year
     on_disk = {int(p.name[:4]) for p in METRICS_DIR.glob("[0-9][0-9][0-9][0-9]Metrics.csv")}
     return {s for s in on_disk | set(requested) if s <= this_year}
 
@@ -251,7 +266,7 @@ def write_outputs(season: int, scored: pd.DataFrame, is_current: bool,
 
 def write_combined() -> None:
     frames = []
-    this_year = dt.date.today().year
+    this_year = _today().year
     for path in sorted(METRICS_DIR.glob("[0-9][0-9][0-9][0-9]Metrics.csv")):
         if int(path.name[:4]) > this_year:      # stray or mistyped file
             continue
@@ -265,8 +280,9 @@ def write_combined() -> None:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--season", type=int, nargs="+", default=[dt.date.today().year],
-                   help="season year(s); default: current calendar year")
+    p.add_argument("--season", type=int, nargs="+", default=None,
+                   help="season year(s); default: this year from May on, last year before "
+                        "that (and last year if this season has no players yet)")
     p.add_argument("--min-minutes", type=float, default=0,
                    help="drop players below this many total minutes (default 0 = keep all). "
                         "Applies to every metrics file written, including AllPlayersMetrics.csv")
@@ -278,15 +294,23 @@ def main(argv=None) -> int:
     p.add_argument("--delay", type=float, default=4,
                    help="seconds to wait between requests (default 4)")
     args = p.parse_args(argv)
-    this_year = dt.date.today().year
-    bad = [y for y in args.season if not FIRST_SEASON <= y <= this_year]
+    this_year = _today().year
+    bad = [y for y in (args.season or []) if not FIRST_SEASON <= y <= this_year]
     if bad:
         p.error(f"season(s) {bad} out of range {FIRST_SEASON}-{this_year}")
 
     for d in (RAW_DIR, CLEAN_DIR, METRICS_DIR, TEAMS_DIR):
         d.mkdir(parents=True, exist_ok=True)
 
-    seasons = sorted(set(args.season))
+    defaulted = args.season is None
+    seasons = [default_season()] if defaulted else sorted(set(args.season))
+    first = None
+    if defaulted:
+        try:
+            first = build_season(seasons[0], args.min_minutes, args.from_raw, args.cache_ttl, args.refresh)
+        except ValueError as err:            # new season has no players yet
+            print(f"  {seasons[0]} has no data yet ({err}); using {seasons[0] - 1} instead")
+            seasons = [seasons[0] - 1]
     # CurrentSeasonTeams only ever holds the highest season the data knows about,
     # so rebuilding an older year on its own cannot overwrite it.
     current = max(known_seasons(seasons))
@@ -294,8 +318,11 @@ def main(argv=None) -> int:
     for i, season in enumerate(seasons):
         if i and not args.from_raw:
             time.sleep(args.delay)
-        scored, team_scored = build_season(season, args.min_minutes, args.from_raw,
-                                           args.cache_ttl, args.refresh)
+        if first is not None and i == 0:
+            scored, team_scored = first
+        else:
+            scored, team_scored = build_season(season, args.min_minutes, args.from_raw,
+                                               args.cache_ttl, args.refresh)
         written = write_outputs(season, scored, is_current=(season == current),
                                 team_scored=team_scored)
         if written is not None:

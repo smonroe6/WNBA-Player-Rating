@@ -65,9 +65,9 @@ Each phase is small enough to finish in one sitting and leaves the README valid.
 - **Done when:** each fact in the Phase 1 list appears in exactly one place in the README (checked by listing the old sentence and its new location in the Facts section), and Step 3 no longer mentions `CurrentSeasonTeams`, `80%` or `prune`.
 
 ### Phase 4: Audit the rest and verify from a clean checkout - covers R6, R8
-- [ ] Audit: list paragraphs over 5 lines and commands outside fences across the whole README (`awk` script in the scratchpad), fix them or list them under "Audit result" in this file (D6).
-- [ ] Clean checkout in the scratchpad: `git clone <repo> --branch docs/readme-how-to-run`, `python3 -m venv .venv`, `.venv/bin/pip install -r requirements.txt`, then follow the README commands exactly, `--from-raw` for step 3, start the server on a spare port, `curl -sf` the home page and `data/Metrics/AllPlayersMetrics.csv`, stop the server.
-- [ ] Record each command and its result in "Clean-checkout run" in this file; any step that needed a fix goes back into the README.
+- [x] Audit: list paragraphs over 5 lines and commands outside fences across the whole README (`awk` script in the scratchpad), fix them or list them under "Audit result" in this file (D6).
+- [x] Clean checkout in the scratchpad: `git clone <repo> --branch docs/readme-how-to-run`, `python3 -m venv .venv`, `.venv/bin/pip install -r requirements.txt`, then follow the README commands exactly, `--from-raw` for step 3, start the server on a spare port, `curl -sf` the home page and `data/Metrics/AllPlayersMetrics.csv`, stop the server.
+- [x] Record each command and its result in "Clean-checkout run" in this file; any step that needed a fix goes back into the README.
 - **Done when:** every command ran unmodified and the curl calls returned 200, and the audit list is either empty or fully listed in this file.
 
 ### Phase 5: Local CI and reviews, then PR - covers R10, R11
@@ -121,3 +121,11 @@ F11 matters for R4: "which files change" differs for a live run and a `--from-ra
 - Step 3 flags equal `--help` flags (only `|---|` table separator differs from the grep). Metrics Explained section identical to main. No `CurrentSeasonTeams`, `80%` or `prune` in step 3. No command outside a fence.
 - Decision made while building: the Test step (new step 5) now holds the JS tests, browser checks and the PR-checks list that used to sit in Project Structure; Project Structure keeps one pointer sentence. The new data-files heading has no emoji so its anchor is `#how-the-data-files-are-written`.
 - Fact placement: F1 step 3 · F2 data-files "Downloading" · F3 same · F4 same · F5 data-files "Filtering" + step 3 table · F6 table · F7/F8 data-files · F9/F10 data-files "CurrentSeasonTeams" · F11 step 3 "changed files" · F12 step 3.
+
+## Audit result (Phase 4)
+
+Paragraphs over 5 lines or 80 words, whole README: only the Project Structure file tree, the options table and two bullet lists in the data-files section (all intended). No prose paragraph over 5 lines. No command outside a fence. The four metric formulas are bare lines; left alone as the issue says. Nothing to list as a known gap, except that the formulas stay unfenced by decision.
+
+## Clean-checkout run (Phase 4)
+
+Fresh `git clone --branch docs/readme-how-to-run` into the scratchpad, `python3 -m venv .venv`, `pip install -r requirements.txt` (ok), `python3 pipeline.py --season 2026 --from-raw` printed exactly the four lines shown in the README and left `git status --porcelain -- data` empty, `python3 -m http.server 8765` served `index.html`, `players.html` and `data/Metrics/AllPlayersMetrics.csv` with HTTP 200, and `python3 -m pytest` gave 112 passed. A live download (no `--from-raw`) was not run; its output lines come from the code.

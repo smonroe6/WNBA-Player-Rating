@@ -32,7 +32,7 @@ def sandbox(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline, "METRICS_DIR", tmp_path / "Metrics")
     monkeypatch.setattr(pipeline, "TEAMS_DIR", tmp_path / "Metrics" / "CurrentSeasonTeams")
     rows = [_row("Starter Sam", 30, 900), _row("Tiny Tia", 3, 18, pts=40),
-            _row("Zero Zoe", 1, 0, pts=0)]
+            _row("Zero Zoe", 1, 0, pts=5)]
     pd.DataFrame(rows, columns=RAW_COLS).to_csv(tmp_path / "Raw" / "2026Data.csv", index=False)
     return tmp_path
 
@@ -99,7 +99,7 @@ COMMITTED = sorted([*METRICS_DIR.glob("[0-9][0-9][0-9][0-9]Metrics.csv"),
 def test_committed_metrics_files_have_games_and_minutes_on_every_row(path):
     df = pd.read_csv(path)
     assert {"G", "MP"} <= set(df.columns), f"{path.name} lost G or MP"
-    assert df[["G", "MP"]].notna().all().all() and (df["G"] >= 1).all()
+    assert df[["G", "MP"]].notna().all().all() and (df["G"] >= 0).all()
     assert (df["MP"] >= 0).all()
     zero = df["MP"] == 0
     assert df.loc[~zero, ["NBAPER", "WNBAPER"]].notna().all().all()

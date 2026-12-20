@@ -79,10 +79,12 @@
 
 ### Phase 3: QA before the PR (R12)
 
-- [ ] Run everything CI runs (the steps in `.github/workflows/pr-checks.yml`) and get it green.
-- [ ] Self-review `git diff main...HEAD`; fix what it finds.
-- [ ] Independent review by a fresh subagent given only the branch, the base and this plan path (per CLAUDE.md section 4). Fix valid findings, rerun local checks. If a fix is large, review again.
-- [ ] **Only then** push and open the PR with the template filled in: plan link, old-vs-new result, review results, known gaps. No further commits are expected after CI starts.
+- [x] Run everything CI runs (the steps in `.github/workflows/pr-checks.yml`) and get it green.
+- [x] Self-review `git diff main...HEAD`; fix what it finds.
+- [x] Independent review by a fresh subagent given only the branch, the base and this plan path (per CLAUDE.md section 4). Fix valid findings, rerun local checks. If a fix is large, review again.
+- [x] **Only then** push and open the PR with the template filled in: plan link, old-vs-new result, review results, known gaps. No further commits are expected after CI starts.
+
+*Results: self-review found that the zero-minute log skipped traded players' stints and hid rows under `--min-minutes`; fixed (log now reads the per-team rows) with a test. Independent review (fresh subagent, branch + base + this plan only): R1-R11 met, no high or medium findings. Its two low test findings were fixed: the committed-file test no longer demands `G >= 1`, and the pipeline fixture's zero-minute player now has a non-zero stat (blank, not `inf`). Its other two notes needed no change (log names a traded player's 0-minute stint under that team, which is intended). Browser check was run by me, not the reviewer: 162 pages, 0 problems.*
 
 **Done when:** both reviews are clean and the local run of CI's steps is green.
 

@@ -104,3 +104,9 @@ def test_committed_metrics_files_have_games_and_minutes_on_every_row(path):
     zero = df["MP"] == 0
     assert df.loc[~zero, ["NBAPER", "WNBAPER"]].notna().all().all()
     assert df.loc[zero, ["NBAPER", "WNBAPER"]].isna().all().all()    # blank by design
+
+
+def test_zero_minute_log_survives_min_minutes_and_names_the_team(sandbox, capsys):
+    pipeline.main(["--season", "2026", "--from-raw", "--min-minutes", "100"])
+    out = capsys.readouterr().out
+    assert "Zero Zoe (SEA)" in out and "Tiny Tia" not in out

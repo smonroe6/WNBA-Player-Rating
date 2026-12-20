@@ -168,11 +168,15 @@ def clean_team_rows(raw: pd.DataFrame) -> pd.DataFrame:
 
 # ------------------------------------------------------------------------- metrics
 def _log_zero_minutes(scored: pd.DataFrame) -> None:
-    """Zero-minute players are kept with a blank PER (issue #19); say who they are."""
+    """Zero-minute rows are kept with a blank PER (issue #19); say who they are.
+
+    Called with the per-team rows, which are never filtered by --min-minutes and
+    include every stint of a traded player.
+    """
     zero = scored[scored["MP"] == 0]
     if len(zero):
         who = ", ".join(f"{p} ({t})" for p, t in zip(zero["Player"], zero["Team"]))
-        print(f"  {len(zero)} player(s) with 0 minutes kept with blank PER: {who}")
+        print(f"  {len(zero)} player-team row(s) with 0 minutes have a blank PER: {who}")
 
 
 def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: float,
@@ -193,7 +197,6 @@ def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: flo
     scored = add_metrics(cleaned, min_minutes=min_minutes)
     scored = scored[["Player", "Team", "Pos", *CONTEXT_COLUMNS, *METRIC_COLUMNS]]
     print(f"  {len(scored)} players scored")
-    _log_zero_minutes(scored)
 
     # Per-team rows (traded players split by team), kept alongside the files above.
     team_rows = clean_team_rows(raw)
@@ -203,6 +206,7 @@ def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: flo
     team_scored = add_metrics(team_rows, min_minutes=0)[
         ["Player", "Team", "Pos", *CONTEXT_COLUMNS, *METRIC_COLUMNS]]
     print(f"  {len(team_scored)} player-team rows scored")
+    _log_zero_minutes(team_scored)
     return scored, team_scored
 
 

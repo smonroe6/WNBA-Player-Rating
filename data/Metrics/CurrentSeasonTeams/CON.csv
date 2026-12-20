@@ -1,15 +1,15 @@
-Player,Pos,WinScore,Efficiency,NBAPER,WNBAPER
-Nell Angloma,F,0.925,3.975,8.884,7.421
-Raegan Beers,F,2.25,5.947,11.542,6.768
-Kennedy Burke,G-F,3.514,8.054,11.65,14.341
-Aaliyah Edwards,F,4.433,10.933,15.552,18.175
-Brittney Griner,C,6.528,14.222,18.541,22.491
-Ashlon Jackson,G,1.211,3.211,6.458,7.999
-Gianna Kneepkens,G,0.792,3.306,8.482,7.088
-Leïla Lacan,G,2.15,10.433,11.345,13.472
-Charlisse Leger-Walker,G,2.08,7.864,8.408,8.976
-Rayah Marshall,C-F,0.833,2.0,10.936,10.163
-Diamond Miller,F,0.756,6.884,7.687,7.055
-Olivia Nelson-Ododa,C,6.424,12.818,17.373,17.587
-Saniya Rivers,G,1.303,6.289,8.24,10.37
-Hailey Van Lith,G,1.705,5.727,10.103,12.421
+Player,Pos,G,MP,WinScore,Efficiency,NBAPER,WNBAPER
+Nell Angloma,F,40,504,0.925,3.975,8.884,7.421
+Raegan Beers,F,38,479,2.25,5.947,11.542,6.768
+Kennedy Burke,G-F,37,881,3.514,8.054,11.65,14.341
+Aaliyah Edwards,F,30,618,4.433,10.933,15.552,18.175
+Brittney Griner,C,18,455,6.528,14.222,18.541,22.491
+Ashlon Jackson,G,19,261,1.211,3.211,6.458,7.999
+Gianna Kneepkens,G,36,367,0.792,3.306,8.482,7.088
+Leïla Lacan,G,30,840,2.15,10.433,11.345,13.472
+Charlisse Leger-Walker,G,44,1041,2.08,7.864,8.408,8.976
+Rayah Marshall,C-F,6,35,0.833,2.0,10.936,10.163
+Diamond Miller,F,43,975,0.756,6.884,7.687,7.055
+Olivia Nelson-Ododa,C,33,700,6.424,12.818,17.373,17.587
+Saniya Rivers,G,38,856,1.303,6.289,8.24,10.37
+Hailey Van Lith,G,22,349,1.705,5.727,10.103,12.421

@@ -24,6 +24,8 @@ WNBA_PER_WEIGHTS = {
 }
 
 METRIC_COLUMNS = ["WinScore", "Efficiency", "NBAPER", "WNBAPER"]
+# Sample-size columns kept next to the ratings, so anyone reading the files can filter.
+CONTEXT_COLUMNS = ["G", "MP"]
 REQUIRED_STAT_COLUMNS = [
     "G", "MP", "FG", "FGA", "FT", "FTA", "ORB", "DRB", "TRB",
     "AST", "STL", "BLK", "TOV", "PF", "PTS",
@@ -48,7 +50,10 @@ def win_score(df: pd.DataFrame) -> pd.Series:
 
 def _weighted_per(df: pd.DataFrame, intercept: float, weights: dict) -> pd.Series:
     total = sum(w * df[col] for col, w in weights.items())
-    return intercept + (1 / df["MP"]) * total
+    # A player with no minutes has no per-minute rating: blank by design (issue #19),
+    # not 0/0 = NaN by accident or a huge/inf number when a stat is non-zero.
+    played = df["MP"] > 0
+    return (intercept + (1 / df["MP"].where(played)) * total).where(played)
 
 
 def nba_per(df: pd.DataFrame) -> pd.Series:

@@ -28,7 +28,7 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-from metrics import METRIC_COLUMNS, add_metrics
+from metrics import CONTEXT_COLUMNS, METRIC_COLUMNS, add_metrics
 
 ROOT = Path(__file__).resolve().parent
 RAW_DIR = ROOT / "data" / "Raw"
@@ -167,6 +167,18 @@ def clean_team_rows(raw: pd.DataFrame) -> pd.DataFrame:
 
 
 # ------------------------------------------------------------------------- metrics
+def _log_zero_minutes(scored: pd.DataFrame) -> None:
+    """Zero-minute rows are kept with a blank PER (issue #19); say who they are.
+
+    Called with the per-team rows, which are never filtered by --min-minutes and
+    include every stint of a traded player.
+    """
+    zero = scored[scored["MP"] == 0]
+    if len(zero):
+        who = ", ".join(f"{p} ({t})" for p, t in zip(zero["Player"], zero["Team"]))
+        print(f"  {len(zero)} player-team row(s) with 0 minutes have a blank PER: {who}")
+
+
 def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: float,
                  refresh: bool):
     """Returns (scored, team_scored): one row per player, and one row per player per team."""
@@ -183,8 +195,7 @@ def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: flo
     cleaned.to_csv(CLEAN_DIR / f"{season}Data.csv", **CSV_KW)
 
     scored = add_metrics(cleaned, min_minutes=min_minutes)
-    cols = [c for c in ["Player", "Team", "Pos", *METRIC_COLUMNS] if c in scored.columns]
-    scored = scored[cols]
+    scored = scored[["Player", "Team", "Pos", *CONTEXT_COLUMNS, *METRIC_COLUMNS]]
     print(f"  {len(scored)} players scored")
 
     # Per-team rows (traded players split by team), kept alongside the files above.
@@ -193,8 +204,9 @@ def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: flo
     # Always min_minutes=0: --min-minutes filters the whole-season file, but a roster
     # page needs every team row (the site mutes small samples itself).
     team_scored = add_metrics(team_rows, min_minutes=0)[
-        ["Player", "Team", "Pos", *METRIC_COLUMNS]]
+        ["Player", "Team", "Pos", *CONTEXT_COLUMNS, *METRIC_COLUMNS]]
     print(f"  {len(team_scored)} player-team rows scored")
+    _log_zero_minutes(team_scored)
     return scored, team_scored
 
 
@@ -275,9 +287,14 @@ def write_combined() -> None:
     for path in sorted(METRICS_DIR.glob("[0-9][0-9][0-9][0-9]Metrics.csv")):
         if int(path.name[:4]) > this_year:      # stray or mistyped file
             continue
-        frames.append(pd.read_csv(path).assign(Season=int(path.name[:4])))
+        df = pd.read_csv(path)
+        missing = [c for c in CONTEXT_COLUMNS if c not in df.columns]
+        if missing:
+            raise ValueError(f"{path.name} has no {' or '.join(missing)} column; rebuild that "
+                             f"season (python pipeline.py --season {path.name[:4]} --from-raw)")
+        frames.append(df.assign(Season=int(path.name[:4])))
     combined = pd.concat(frames)
-    combined[["Player", "Season", "Pos", *METRIC_COLUMNS]].to_csv(
+    combined[["Player", "Season", "Pos", *CONTEXT_COLUMNS, *METRIC_COLUMNS]].to_csv(
         METRICS_DIR / "AllPlayersMetrics.csv", **CSV_KW)
     print(f"AllPlayersMetrics.csv: seasons {[int(f['Season'].iat[0]) for f in frames]}")
 

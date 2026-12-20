@@ -188,7 +188,15 @@
   function suggestNames(names, query, limit) {
     var q = norm(query || "");
     if (!q) return [];
-    return names.filter(function (n) { return norm(n).indexOf(q) !== -1; })
+    // One entry per person: spellings that differ only by accents (Geiselsoder / Geiselsöder)
+    // collapse to the accented one, since player.html finds her under either.
+    var seen = Object.create(null);
+    names.forEach(function (n) {
+      var k = norm(n), have = seen[k];
+      if (!have || (/[^\x00-\x7f]/.test(n) && !/[^\x00-\x7f]/.test(have))) seen[k] = n;
+    });
+    return Object.keys(seen).map(function (k) { return seen[k]; })
+      .filter(function (n) { return norm(n).indexOf(q) !== -1; })
       .sort(function (a, b) { return a.length - b.length || a.localeCompare(b); })
       .slice(0, limit || 8);
   }

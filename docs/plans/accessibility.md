@@ -1,0 +1,110 @@
+# Accessibility
+
+> For agentic workers: use superpowers:executing-plans. Tick boxes only after the check has run.
+
+**Goal:** Make the site usable with a keyboard, a screen reader, zoom, and high-contrast or reduced-motion settings, and keep it that way. Standard: WCAG 2.2 AA.
+
+**Branch:** `feature/accessibility`
+
+## Where things stand (checked 2026-12-20)
+
+The site is already in better shape than most. I did not expect that, and it changes the plan: this is a short fix-and-lock-in job, not a rebuild.
+
+Already there:
+
+- A skip link, a `lang` attribute, one `h1` per page, and labeled landmarks.
+- Labeled filter controls, sortable column buttons with `aria-sort`, a table caption, and a scrollable table that can take keyboard focus.
+- A live region that announces sorting and search results. I tried it: sorting says "Sorted by Player, ascending. Showing 152 of 238 players." and searching "wil" says "Showing 6 of 238 players."
+- A text version of the player chart, abbreviations spelled out for screen readers, `prefers-reduced-motion` and `forced-colors` styles.
+- `tests/site/browser_check.js` already runs axe (WCAG 2.0, 2.1 and 2.2 AA plus best practice) on every page. All 162 pages pass today.
+- No sideways scrolling at 320 px wide on the four main pages.
+
+What I found that axe does not catch:
+
+1. **No visible focus on the home page metric buttons** (WNBA PER, NBA PER, Win Score, Efficiency). `.seg button` uses `all:unset` (`assets/site.css:40`), which wipes the focus outline set at line 14. A keyboard user can't see where they are. This is a real WCAG 2.4.7 failure.
+2. **The "#" sort button in the table header is 14 px wide** on the players and team pages. WCAG 2.2 wants at least 24 px.
+
+What nobody has done yet: a real screen reader pass, a keyboard walkthrough of every page, a 200% zoom and text-spacing check, and a check of non-text contrast (chart lines, bar tracks). Automated tools catch roughly a third of problems, so those still matter.
+
+## Decisions
+
+- **D1 Screen reader testing.** I can't run VoiceOver and listen to it. I'll write a short script for you to follow on the four main pages (about 15 minutes) and you tell me what it said. Fine?
+- **D2 Where to say it.** I recommend a short "Accessibility" section on the home page footer or the README, with what is done, what is known to be rough, and how to report a problem. No badge or claim of "fully compliant". OK?
+- **D3 Order.** The issue form for accessibility reports and the line in `CONTRIBUTING.md` depend on the community-standards branch, which is not merged yet. I'll do those last, after it merges.
+
+## Requirements
+
+- **R1** Every interactive element shows a visible focus indicator with at least 3:1 contrast against what is around it, on every page. Includes the home metric buttons.
+- **R2** Every click target is at least 24 by 24 CSS px, or has enough space around it. Includes the "#" header button.
+- **R3** Keyboard only: every page can be used start to finish (nav, filters, sort, team and player links, season chips, "how it works"). Tab order follows the reading order and nothing traps focus.
+- **R4** Page content reflows at 320 px wide and at 200% zoom with no sideways scrolling, except the data table, which scrolls inside its own region.
+- **R5** With text spacing increased (line height 1.5, letter spacing 0.12em, word spacing 0.16em), nothing is cut off or overlaps.
+- **R6** Non-text contrast is at least 3:1: chart line and points, bar tracks and fills, form control borders, the active nav and chip states.
+- **R7** Screen reader pass in VoiceOver on `index.html`, `players.html`, a player page and a team page. Headings, landmarks, table headers, sort state and the live announcements read sensibly. Problems get fixed or written down in the plan.
+- **R8** `forced-colors: active` and `prefers-reduced-motion: reduce` both checked on all four pages with the browser's emulation.
+- **R9** Every page has a clear page title, and the title changes with the content (season, team, player).
+- **R10** Error and empty states ("No players match", unknown player, unknown team, 404) are announced to screen readers, not only shown.
+- **R11** Tests keep the fixes from slipping back: `browser_check.js` tabs through each page and fails if any focused element has no visible indicator, and fails if a button or link is smaller than 24 px with no spacing.
+- **R12** A short accessibility note exists (per D2) that says what is covered, what is not, and how to report a problem. It makes no claim the checks above don't back up.
+- **R13** `CONTRIBUTING.md` mentions the accessibility checks, and the issue forms include an accessibility option (after the community-standards PR merges).
+- **R14** All prose follows the unslop checklist. No code behavior changes beyond what R1, R2, R9 and R10 need.
+
+## Phases
+
+### Phase 1: Fix the two known problems and lock them in (R1, R2, R11)
+
+- [ ] Write the failing tests first: the browser check tabs through each of the four main pages and reports any focus stop with no visible indicator, and any target under 24 px.
+- [ ] Confirm they fail today on the metric buttons and the "#" button.
+- [ ] Fix `.seg button` focus (drop `all:unset` or add an explicit `:focus-visible` rule) and give the "#" header button a 24 px minimum.
+- [ ] Look at both with a screenshot in the browser pane.
+
+**Done when:** `node tests/site/browser_check.js` passes with the new checks, and passed only after the fix.
+
+### Phase 2: Keyboard, zoom and text spacing (R3, R4, R5)
+
+- [ ] Walk every page by keyboard. Record tab stops and anything odd in the plan.
+- [ ] Emulate 320 px and 200% zoom, and apply the text-spacing styles, on the four main pages.
+- [ ] Fix what breaks, with a test where a test makes sense.
+
+**Done when:** each page has a "pass" or a listed fix in this plan, and the probe shows no page-level horizontal overflow.
+
+### Phase 3: Contrast, motion, forced colors, titles, empty states (R6, R8, R9, R10)
+
+- [ ] Measure non-text colors against their neighbors and list ratios.
+- [ ] Emulate `forced-colors` and `prefers-reduced-motion` and screenshot each page.
+- [ ] Check page titles and the unknown player, unknown team and empty-search states with the live region.
+- [ ] Fix failures.
+
+**Done when:** ratios are in the plan and every one is 3:1 or better, or fixed.
+
+### Phase 4: Screen reader pass (R7)
+
+- [ ] Write a short VoiceOver script (what to open, what to press, what it should say).
+- [ ] You run it and report. I fix or record each finding.
+
+**Done when:** you have run it on all four pages and each finding is fixed or listed under known gaps. This phase needs you; it can't be ticked without your report.
+
+### Phase 5: Say it and keep it (R12, R13, R14)
+
+- [ ] Add the accessibility note (per D2).
+- [ ] After the community-standards PR merges: add an "Accessibility problem" issue form and a short paragraph in `CONTRIBUTING.md`.
+- [ ] Unslop pass on the new prose.
+
+**Done when:** the note is live, links work, and `grep -c '—'` prints 0 on the new files.
+
+### Phase 6: Review and ship (R1 to R14)
+
+- [ ] `python3 -m pytest`, `node --test tests/site/*.test.js`, `node tests/site/browser_check.js`, `python3 check_repo_files.py`.
+- [ ] Self-review `git diff main...HEAD`.
+- [ ] Independent review by a fresh subagent against R1 to R14.
+- [ ] Push and open the PR from the template, linking this plan.
+
+**Done when:** all checks pass locally, the review findings are fixed, and the PR's CI is green on the first run.
+
+## Requirement coverage
+
+R1 P1 · R2 P1 · R3 P2 · R4 P2 · R5 P2 · R6 P3 · R7 P4 · R8 P3 · R9 P3 · R10 P3 · R11 P1 · R12 P5 · R13 P5 · R14 P5, P6
+
+## Out of scope
+
+Rewriting the R write-up pages (`R/NBAVsWNBA.html` is generated), translating the site, and a formal third-party audit.

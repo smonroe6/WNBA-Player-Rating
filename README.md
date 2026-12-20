@@ -132,6 +132,11 @@ expected columns are present. `--min-minutes` drops small-sample players (per-mi
 metrics such as PER otherwise rank a 3-game player above real starters); the default
 keeps everyone so the published tables are unchanged.
 
+`data/Metrics/CurrentSeasonTeams/` always holds only the highest season the data knows about.
+Rebuilding an older year on its own (for example `--season 2024`) never touches it, and when
+the current season is rebuilt, team files from earlier seasons or teams that no longer exist
+are removed.
+
 ### 4. Test
 
 python -m pytest

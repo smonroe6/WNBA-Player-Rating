@@ -95,11 +95,11 @@ What nobody has done yet: a real screen reader pass, a keyboard walkthrough of e
 ### Phase 4: Screen reader pass (R7)
 
 - [x] Write a short VoiceOver script (what to open, what to press, what it should say). It is [docs/accessibility-testing.md](../accessibility-testing.md); every "should say" line comes from the page text I read in the browser, not from memory.
-- [ ] You run it and report. I fix or record each finding.
+- [x] You run it and report. I fix or record each finding.
 
 **Done when:** you have run it on all four pages and each finding is fixed or listed under known gaps. This phase needs you; it can't be ticked without your report.
 
-**Status (2026-12-20):** script written and committed. Waiting on your run; nothing in this phase is ticked as passed. It includes the team filter by keyboard, which the automated checks could not do.
+**Result (2026-12-20):** you ran the script in Safari with VoiceOver against the local site on this branch and reported that everything worked fine. That was one summary for all four pages, not step-by-step notes, so I have no per-step record and no findings to fix. The team filter by keyboard (step 2.3) is covered by that summary. If a specific step felt off later, add it under known gaps.
 
 ### Phase 5: Say it and keep it (R12, R13, R14)
 

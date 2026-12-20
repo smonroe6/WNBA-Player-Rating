@@ -69,8 +69,11 @@ def fetch_html(season: int, cache_ttl_min: float, retries: int = 4,
                     wait = max(wait, int(retry_after))
                 raise requests.HTTPError(f"HTTP {resp.status_code}")
             resp.raise_for_status()
-            cache.write_text(resp.text, encoding="utf-8")
-            return resp.text
+            # Decode the bytes ourselves: without a declared charset `resp.text`
+            # guesses ISO-8859-1 and garbles names like Nogić (issue #13).
+            html = resp.content.decode("utf-8")
+            cache.write_text(html, encoding="utf-8")
+            return html
         except requests.RequestException as err:
             last_err = err
             if attempt < retries:

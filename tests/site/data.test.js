@@ -4,6 +4,7 @@ const fs = require("fs");
 const { parseCSV, typeRows } = require("../../assets/site.js");
 const D = require("../../assets/data.js");
 
+const TEAM_SEASONS = fs.readdirSync('data/Metrics').filter((f) => /^\d{4}TeamMetrics\.csv$/.test(f)).map((f) => +f.slice(0, 4)).sort();
 const load = (p) => typeRows(parseCSV(fs.readFileSync(p, "utf8"))).rows;
 
 test("median handles odd, even and empty lists", () => {
@@ -133,7 +134,7 @@ test("default 2026 view: sorted by WNBA PER, Wilson first, 152 rows", () => {
 });
 
 test("all four seasons have data that joins and yields a sensible minimum", () => {
-  for (const y of [2023, 2024, 2025, 2026]) {
+  for (const y of TEAM_SEASONS) {
     const rows = D.joinSeason(load(`data/Metrics/${y}Metrics.csv`), load(`data/Cleaned/${y}Data.csv`));
     assert.ok(rows.length > 100, y + " rows");
     const names = new Set(load(`data/Cleaned/${y}Data.csv`).map((r) => r.Player));
@@ -265,7 +266,7 @@ test("roster rows use stats earned with that team, not the season total", () => 
   assert.notStrictEqual(pho.WNBAPER, total.WNBAPER);
 });
 
-for (const y of [2023, 2024, 2025, 2026]) {
+for (const y of TEAM_SEASONS) {
   test(`${y}: league rankings still count each player once, using TOT`, () => {
     const league = loadLeague(y);
     assert.strictEqual(new Set(league.map((r) => r.Player)).size, league.length);
@@ -317,4 +318,20 @@ test("joinStints keys on player and team so a traded player's rows do not collid
   const stints = [{ Player: "P", Team: "A", G: 3, MP: 30, Partial: 1 }, { Player: "P", Team: "B", G: 7, MP: 70, Partial: 1 }];
   const out = D.joinStints(metrics, stints);
   assert.deepStrictEqual(out.map((r) => [r.Team, r.G, r.MP, r.Partial]), [["A", 3, 30, true], ["B", 7, 70, true]]);
+});
+
+test("joinStints: a missing stint is a 0-minute row, Partial must be exactly 1, keys include the team", () => {
+  const metrics = [
+    { Player: "A", Team: "XXX", WNBAPER: 10 }, { Player: "A", Team: "YYY", WNBAPER: 12 },
+    { Player: "B", Team: "XXX", WNBAPER: 5 }
+  ];
+  const stints = [
+    { Player: "A", Team: "XXX", G: 10, MP: 100, Partial: 1 }, { Player: "A", Team: "YYY", G: 20, MP: 400, Partial: 1 },
+    { Player: "B", Team: "XXX", G: 3, MP: 30, Partial: "1" }
+  ];
+  const r = D.joinStints(metrics, stints);
+  assert.strictEqual(r[0].MP, 100); assert.strictEqual(r[1].MP, 400);   // same player, two teams: no collision
+  assert.strictEqual(r[2].Partial, false);                               // only the number 1 counts
+  const none = D.joinStints([{ Player: "C", Team: "XXX" }], []);
+  assert.strictEqual(none[0].MP, 0); assert.strictEqual(none[0].G, 0); assert.strictEqual(none[0].Partial, false);
 });

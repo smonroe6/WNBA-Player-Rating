@@ -179,7 +179,9 @@ def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: flo
     # Per-team rows (traded players split by team), kept alongside the files above.
     team_rows = clean_team_rows(raw)
     team_rows.to_csv(CLEAN_DIR / f"{season}TeamData.csv", **CSV_KW)
-    team_scored = add_metrics(team_rows, min_minutes=min_minutes)[
+    # Always min_minutes=0: --min-minutes filters the whole-season file, but a roster
+    # page needs every team row (the site mutes small samples itself).
+    team_scored = add_metrics(team_rows, min_minutes=0)[
         ["Player", "Team", "Pos", *METRIC_COLUMNS]]
     print(f"  {len(team_scored)} player-team rows scored")
     return scored, team_scored

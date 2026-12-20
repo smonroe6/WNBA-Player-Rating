@@ -61,7 +61,7 @@
     var partials = rows.filter(function (r) { return r.Partial; }).length;
     $("subtitle").textContent = state.season + " season · " + rows.length + " players" + (partials ? " (" + partials + " with partial seasons)" : "") + (state.season === state.latest ? " · ratings update as games are played" : "");
     $("stats").innerHTML = best
-      ? '<div class="stat"><b>' + fmt(best.WNBAPER) + '</b><span>Top WNBA PER · <a class="tl" href="player.html?name=' + encodeURIComponent(best.Player) + "&season=" + state.season + '">' + esc(best.Player) + "</a>" + (best.Partial ? " (partial season)" : "") + "</span></div>"
+      ? '<div class="stat"><b>' + fmt(best.WNBAPER) + '</b><span>Top WNBA PER · <a class="tl" href="player.html?name=' + encodeURIComponent(best.Player) + "&season=" + state.season + '">' + esc(best.Player) + "</a>" + (best.Partial ? " (partial season; player page shows the full season)" : "") + "</span></div>"
       : "";
     var seasons = Data.seasonList(state.latest).map(function (y) {
       var on = y === state.season;

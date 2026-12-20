@@ -8,7 +8,7 @@ import pipeline
 from metrics import add_metrics
 
 REPO = Path(__file__).resolve().parent.parent
-SEASONS = [2023, 2024, 2025, 2026]
+SEASONS = sorted(int(p.name[:4]) for p in (REPO / "data/Metrics").glob("*TeamMetrics.csv"))
 # Counting stats: a traded player's team rows must add up to the combined TOT row.
 ADDITIVE = ["G", "MP", "GS", "FG", "FGA", "3P", "3PA", "2P", "2PA", "FT", "FTA",
             "ORB", "DRB", "TRB", "AST", "STL", "BLK", "TOV", "PF", "PTS"]
@@ -90,8 +90,11 @@ def test_team_metrics_are_computed_from_team_stats_not_the_total(sandbox):
     assert got != whole[whole["Player"] == "DeWanna Bonner"]["WNBAPER"].iat[0]
 
 
-def test_min_minutes_uses_minutes_with_each_team(sandbox):
+def test_min_minutes_filters_whole_season_but_not_team_rows(sandbox):
     pipeline.main(["--season", "2026", "--from-raw", "--min-minutes", "200"])
     m = pd.read_csv(sandbox / "Metrics" / "2026TeamMetrics.csv")
     b = m[m["Player"] == "DeWanna Bonner"]
-    assert set(b["Team"]) == {"PHO"}                 # 1,021 min kept, 104 min with ATL dropped
+    assert set(b["Team"]) == {"PHO", "ATL"}          # roster pages keep the 104-minute ATL row
+    whole = pd.read_csv(sandbox / "Metrics" / "2026Metrics.csv")
+    assert (whole["Player"] == "DeWanna Bonner").sum() == 1
+    assert len(m) == len(pd.read_csv(sandbox / "Cleaned" / "2026TeamData.csv"))

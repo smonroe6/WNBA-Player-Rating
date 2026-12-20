@@ -85,6 +85,10 @@ def fetch_html(season: int, cache_ttl_min: float, retries: int = 4,
     raise RuntimeError(f"Could not fetch season {season}: {last_err}")
 
 
+class SeasonNotStarted(ValueError):
+    """The season's page exists but has no player rows yet."""
+
+
 def parse_raw(html: str) -> pd.DataFrame:
     tables = pd.read_html(StringIO(html))
     if not tables:
@@ -123,7 +127,7 @@ def _finish(df: pd.DataFrame) -> pd.DataFrame:
               f"{bad['Player'].tolist()[:5]}")
         df = df.drop(bad.index).reset_index(drop=True)
     if df.empty:
-        raise ValueError("No player rows left after cleaning (season not started?)")
+        raise SeasonNotStarted("No player rows left after cleaning (season not started?)")
 
     df["DRB"] = df["TRB"] - df["ORB"]
     cols = df.columns.tolist()
@@ -172,9 +176,10 @@ def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: flo
         raw = pd.read_csv(raw_path)
     else:
         raw = parse_raw(fetch_html(season, cache_ttl, refresh=refresh))
-        raw.to_csv(raw_path, **CSV_KW)
 
     cleaned = clean(raw)
+    if not from_raw:                 # only keep the page once it cleaned: no empty-season files
+        raw.to_csv(raw_path, **CSV_KW)
     cleaned.to_csv(CLEAN_DIR / f"{season}Data.csv", **CSV_KW)
 
     scored = add_metrics(cleaned, min_minutes=min_minutes)
@@ -308,7 +313,7 @@ def main(argv=None) -> int:
     if defaulted:
         try:
             first = build_season(seasons[0], args.min_minutes, args.from_raw, args.cache_ttl, args.refresh)
-        except ValueError as err:            # new season has no players yet
+        except SeasonNotStarted as err:      # only this: a layout change must still fail loudly
             print(f"  {seasons[0]} has no data yet ({err}); using {seasons[0] - 1} instead")
             seasons = [seasons[0] - 1]
     # CurrentSeasonTeams only ever holds the highest season the data knows about,

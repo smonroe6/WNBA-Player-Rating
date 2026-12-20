@@ -59,3 +59,23 @@ def test_explicit_season_is_never_replaced(sandbox, monkeypatch):
     raw.to_csv(sandbox / "Raw" / "2027Data.csv", index=False)
     with pytest.raises(ValueError, match="No player rows"):
         pipeline.main(["--season", "2027", "--from-raw"])
+
+
+def test_empty_new_season_page_leaves_no_raw_file(sandbox, monkeypatch):
+    pretend_today(monkeypatch, 2027, 5, 5)
+    full = pd.read_csv(sandbox / "Raw" / "2026Data.csv")
+    pages = {2027: full.iloc[0:0], 2026: full}          # new page: headers only
+    monkeypatch.setattr(pipeline, "fetch_html", lambda season, *a, **k: season)
+    monkeypatch.setattr(pipeline, "parse_raw", lambda season: pages[season].copy())
+    assert pipeline.main([]) == 0
+    assert not (sandbox / "Raw" / "2027Data.csv").exists()   # nothing for git to commit
+    assert (sandbox / "Metrics" / "2026Metrics.csv").exists()
+
+
+def test_layout_change_is_not_mistaken_for_an_unstarted_season(sandbox, monkeypatch):
+    pretend_today(monkeypatch, 2027, 6, 1)
+    raw = pd.read_csv(sandbox / "Raw" / "2026Data.csv").rename(columns={"MP": "Minutes"})
+    raw.to_csv(sandbox / "Raw" / "2027Data.csv", index=False)
+    with pytest.raises(ValueError) as err:
+        pipeline.main(["--from-raw"])
+    assert not isinstance(err.value, pipeline.SeasonNotStarted)

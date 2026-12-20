@@ -55,8 +55,9 @@ def find_problems(paths) -> list:
 
 
 def tracked_files() -> list:
-    out = subprocess.run(["git", "ls-files"], capture_output=True, text=True, check=True)
-    return out.stdout.splitlines()
+    # -z: git otherwise quotes paths with non-ASCII characters
+    out = subprocess.run(["git", "ls-files", "-z"], capture_output=True, text=True, check=True)
+    return [p for p in out.stdout.split("\0") if p]
 
 
 def main() -> int:

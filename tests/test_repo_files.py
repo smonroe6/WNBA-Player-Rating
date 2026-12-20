@@ -67,6 +67,14 @@ def test_real_tracked_files_pass():
     assert find_problems(out.stdout.splitlines()) == []
 
 
+def test_tracked_files_keeps_non_ascii_names(tmp_path, monkeypatch):
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / "Geiselsöder.csv").write_text("x")
+    subprocess.run(["git", "add", "."], cwd=tmp_path, check=True)
+    monkeypatch.chdir(tmp_path)
+    assert check_repo_files.tracked_files() == ["Geiselsöder.csv"]
+
+
 def test_main_exits_nonzero_on_problems(monkeypatch, capsys):
     monkeypatch.setattr(check_repo_files, "tracked_files", lambda: ["a/.DS_Store"])
     assert check_repo_files.main() == 1

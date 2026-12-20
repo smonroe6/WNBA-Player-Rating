@@ -66,4 +66,4 @@ I merge pull requests myself, usually with a squash so each change is one commit
 
 ## Questions
 
-Open an issue and use the "Question" label. There is no chat room or mailing list.
+Open an issue and start the title with "Question:". There is no chat room or mailing list.

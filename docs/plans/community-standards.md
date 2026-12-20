@@ -67,7 +67,7 @@ The biggest file, and the other files link to it.
 ### Phase 3: Security policy (R7, R8, R13, R14)
 
 - [x] Add `SECURITY.md`: what to report (leaked keys, workflow or dependency problems), what is not a security issue (wrong stats go to a normal issue), how to report, what to expect.
-- [ ] With your yes, turn on private vulnerability reporting: `gh api -X PUT repos/smonroe6/WNBA-Player-Rating/private-vulnerability-reporting`.
+- [x] With your yes, turn on private vulnerability reporting (done 2026-12-20; the API now returns `enabled: true`): `gh api -X PUT repos/smonroe6/WNBA-Player-Rating/private-vulnerability-reporting`.
 
 **Done when:** `gh api repos/smonroe6/WNBA-Player-Rating/private-vulnerability-reporting` says `enabled: true`.
 
@@ -101,7 +101,7 @@ A support file, funding file, CODEOWNERS, discussions, and a changelog. None of 
 
 A fresh agent reviewed the branch against R1 to R16. Met: R1 to R5, R9 to R11, R16. Findings and what I did:
 
-- **High: the security link depends on private reporting, which is off.** `SECURITY.md` and `config.yml` send people to "Report a vulnerability". Added a fallback to `SECURITY.md` (open an issue asking for a private route). Turning the setting on is still the owner's call and must happen before merge (R8 stays open).
+- **High: the security link depends on private reporting, which is off.** `SECURITY.md` and `config.yml` send people to "Report a vulnerability". Added a fallback to `SECURITY.md` (open an issue asking for a private route). Turning the setting on is still the owner's call and must happen before merge (R8 is now done: the owner said yes and the setting is on).
 - **Medium: no contact link for questions (R12).** Added a "Question" link to `config.yml`.
 - **Medium: conduct reports start with a public issue.** Kept, per D1, but it is a real weakness: the reporter has no private channel until the owner replies somewhere else. Listed as a known gap in the PR. An email address would fix it.
 - **Low:** `SECURITY.md` says "I'll try to reply within a week"; the owner should confirm that is realistic. Added the `--chrome` note for non-macOS users and a link to the PR template in `CONTRIBUTING.md`. The README heading keeps the README's own emoji style.

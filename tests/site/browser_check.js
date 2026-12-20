@@ -48,7 +48,7 @@ const SEED = [
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${server.address().port}/`;
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-sandbox"] });
-  const problems = [], seen = new Set(), queue = SEED.slice(), report = [];
+  const problems = [], seen = new Set(), queue = process.env.CHECK_PAGES ? process.env.CHECK_PAGES.split(",") : SEED.slice(), report = [];
   let playerLinks = 0; const skipped = new Set();
 
   async function visit(rel) {
@@ -81,28 +81,35 @@ const SEED = [
     const axe = await page.evaluate(() => axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] }));
     axe.violations.forEach((v) => errs.push(`axe ${v.impact} ${v.id}: ${v.help} (${v.nodes.length} nodes, e.g. ${v.nodes[0].target.join(" ")})`));
     // axe cannot see these two: keyboard focus that shows nothing, and tiny click targets (WCAG 2.4.7, 2.5.8)
-    if (rel !== "404.html") {
-      const small = await page.evaluate(() => [...document.querySelectorAll("a[href],button,select,input,textarea,[tabindex]")]
-        .map((e) => ({ e, r: e.getBoundingClientRect(), cs: getComputedStyle(e) }))
-        .filter((x) => x.r.width && x.r.height && x.cs.visibility !== "hidden" && !x.e.closest("[hidden],[aria-hidden=true]") && !x.e.matches(".skip"))
-        .filter((x) => x.cs.display !== "inline" && (x.r.width < 24 || x.r.height < 24))
-        .map((x) => x.e.tagName.toLowerCase() + (x.e.className ? "." + x.e.className : "") + " " + Math.round(x.r.width) + "x" + Math.round(x.r.height)));
-      [...new Set(small)].slice(0, 3).forEach((s) => errs.push("click target under 24px: " + s));
-      const noFocus = [];
-      for (let i = 0; i < 80; i++) { // the first 80 stops are enough to reach every kind of control on a page
-        await page.keyboard.press("Tab");
-        const s = await page.evaluate(() => {
-          const e = document.activeElement;
-          if (!e || e === document.body) return null;
-          const c = getComputedStyle(e);
-          // only a real outline counts: a decorative box-shadow was already there before the element got focus
-          const outline = c.outlineStyle !== "none" && parseFloat(c.outlineWidth) >= 2;
-          return outline ? "" : e.tagName.toLowerCase() + (e.className ? "." + e.className : "") + " " + (e.textContent || "").trim().slice(0, 20);
-        });
-        if (s) noFocus.push(s);
-      }
-      [...new Set(noFocus)].slice(0, 3).forEach((s) => errs.push("no visible keyboard focus: " + s));
+    const small = await page.evaluate(() => [...document.querySelectorAll("a[href],button,select,input,textarea,summary,[tabindex]")]
+      .map((e) => ({ e, r: e.getBoundingClientRect(), cs: getComputedStyle(e) }))
+      .filter((x) => x.r.width && x.r.height && x.cs.visibility !== "hidden" && !x.e.closest("[hidden],[aria-hidden=true]") && !x.e.matches(".skip"))
+      .filter((x) => x.cs.display !== "inline" && (x.r.width < 24 || x.r.height < 24))
+      .map((x) => x.e.tagName.toLowerCase() + (x.e.className ? "." + x.e.className : "") + " " + Math.round(x.r.width) + "x" + Math.round(x.r.height)));
+    [...new Set(small)].slice(0, 3).forEach((s) => errs.push("click target under 24px: " + s));
+    const noFocus = [];
+    for (let i = 0; i < 80; i++) { // the first 80 stops are enough to reach every kind of control on a page
+      await page.keyboard.press("Tab");
+      const s = await page.evaluate(() => {
+        const e = document.activeElement;
+        if (!e || e === document.body) return null;
+        const rgba = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+        const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+        // what the ring is drawn on: the parent for a ring outside the element, the element itself for a ring drawn inside it
+        const bgOf = (n) => { for (; n; n = n.parentElement) { const c = rgba(getComputedStyle(n).backgroundColor); if (c.length >= 3 && (c.length < 4 || c[3] > 0)) return c; } return [255, 255, 255]; };
+        const cs = getComputedStyle(e);
+        const name = e.tagName.toLowerCase() + (e.className ? "." + e.className : "") + " " + (e.textContent || "").trim().slice(0, 20);
+        // only a real outline counts: a decorative box-shadow was already there before the element got focus
+        if (cs.outlineStyle === "none" || parseFloat(cs.outlineWidth) < 2) return name + " (no outline)";
+        const ring = rgba(cs.outlineColor);
+        if (ring.length >= 4 && ring[3] === 0) return name + " (transparent outline)";
+        const a = lum(ring), b = lum(bgOf(parseFloat(cs.outlineOffset) >= 0 ? e.parentElement : e));
+        const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        return ratio < 3 ? name + " (focus ring only " + ratio.toFixed(2) + ":1)" : "";
+      });
+      if (s) noFocus.push(s);
     }
+    [...new Set(noFocus)].slice(0, 3).forEach((s) => errs.push("keyboard focus not clearly visible: " + s));
     // form field borders are what shows where a field is, so they need 3:1 against the page (WCAG 1.4.11)
     const weak = await page.evaluate(() => {
       const rgb = (s) => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
@@ -114,11 +121,6 @@ const SEED = [
       }).filter((x) => x.r < 3).map((x) => x.n + " " + x.r.toFixed(2) + ":1");
     });
     weak.forEach((w) => errs.push("form field border under 3:1: " + w));
-    // reflow (WCAG 1.4.10) and text spacing (1.4.12): at 320px wide, with the spacing the criterion names, the page must not scroll sideways
-    await page.setViewport({ width: 320, height: 800 });
-    await page.addStyleTag({ content: "*{line-height:1.5 !important;letter-spacing:.12em !important;word-spacing:.16em !important}" });
-    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    if (over > 0) errs.push("page scrolls sideways at 320px with text spacing (" + over + "px too wide)");
     // follow internal links
     for (const h of meta.links) {
       if (/^(https?:|mailto:|#)/.test(h) && !h.startsWith(base)) continue;
@@ -127,8 +129,19 @@ const SEED = [
       const r = u.pathname.slice(1) + u.search;
       if (/^R\//.test(r)) { skipped.add(r); continue; }   // R Markdown write-up: generated by R, not part of the site design
       if (/^player\.html\?name=/.test(r)) { if (playerLinks++ >= 25) continue; }
-      if (!seen.has(r) && !queue.includes(r)) queue.push(r);
+      if (!process.env.CHECK_PAGES && !seen.has(r) && !queue.includes(r)) queue.push(r);   // CHECK_PAGES=a.html,b.html checks just those pages (for trying a change quickly)
     }
+    // reflow (WCAG 1.4.10) and text spacing (1.4.12): at 320px wide, with the spacing the criterion names, the page must not scroll sideways
+    await page.setViewport({ width: 320, height: 800 });
+    await page.addStyleTag({ content: "*{line-height:1.5 !important;letter-spacing:.12em !important;word-spacing:.16em !important}" });
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    if (over > 0) errs.push("page scrolls sideways at 320px with text spacing (" + over + "px too wide)");
+    const clipped = await page.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => {
+      if (!e.getClientRects().length || e.closest(".sr-only,.tablewrap,svg,.skip") || !e.textContent.trim()) return false;
+      const c = getComputedStyle(e);
+      return (c.overflow === "hidden" || c.overflowX === "hidden") && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1);
+    }).map((e) => e.tagName.toLowerCase() + (e.className ? "." + e.className : "")));
+    [...new Set(clipped)].slice(0, 3).forEach((c) => errs.push("text clipped at 320px with text spacing: " + c));
     await page.close();
     report.push({ rel, errs, title: meta.title });
     errs.forEach((e) => problems.push(rel + " :: " + e));

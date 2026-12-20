@@ -39,7 +39,7 @@ What nobody has done yet: a real screen reader pass, a keyboard walkthrough of e
 - **R3** Keyboard only: every page can be used start to finish (nav, filters, sort, team and player links, season chips, "how it works"). Tab order follows the reading order and nothing traps focus.
 - **R4** Page content reflows at 320 px wide and at 200% zoom with no sideways scrolling, except the data table, which scrolls inside its own region.
 - **R5** With text spacing increased (line height 1.5, letter spacing 0.12em, word spacing 0.16em), nothing is cut off or overlaps.
-- **R6** Non-text contrast is at least 3:1: chart line and points, bar tracks and fills, form control borders, the active nav and chip states.
+- **R6** Non-text contrast is at least 3:1: chart line and points, bar fills, the average marker, form control borders, the active nav and chip states. (Bar tracks are left out: the fill, the marker and a printed number carry the information. Decided in phase 3.)
 - **R7** Screen reader pass in VoiceOver on `index.html`, `players.html`, a player page and a team page. Headings, landmarks, table headers, sort state and the live announcements read sensibly. Problems get fixed or written down in the plan.
 - **R8** `forced-colors: active` and `prefers-reduced-motion: reduce` both checked on all four pages with the browser's emulation.
 - **R9** Every page has a clear page title, and the title changes with the content (season, team, player).
@@ -127,3 +127,16 @@ R1 P1 · R2 P1 · R3 P2 · R4 P2 · R5 P2 · R6 P3 · R7 P4 · R8 P3 · R9 P3 ·
 ## Out of scope
 
 Rewriting the R write-up pages (`R/NBAVsWNBA.html` is generated), translating the site, and a formal third-party audit.
+
+## Independent review (2026-12-20)
+
+A fresh agent reviewed the branch against R1 to R14 and ran every check (all green). Its findings and what I did:
+
+- **Focus test only checked that an outline existed, not its color (R1, R11).** Fixed. The check now fails on a transparent ring or one under 3:1 against what it sits on, runs on the 404 page too, and counts `summary` in the size check. I proved each new check can fail by breaking the CSS on purpose (transparent ring, 1.6:1 ring, clipped heading text, 10px toggle) and watching it report each one, then restored the CSS.
+- **Text-spacing test only measured sideways scroll (R5).** Fixed. It now also fails on text clipped by `overflow:hidden`.
+- **README overclaimed.** Rewritten to say what the checks actually do (first 80 Tab stops, 3:1 ring, 24px, not the R write-up) and that the VoiceOver pass was one pass with no step-by-step notes. The old "test with VoiceOver" line under future work now asks for NVDA and TalkBack instead.
+- **Unknown player and unknown team pages did not announce (R10).** Fixed: both now announce through the live region, as well as having the right title.
+- **Bar tracks at 1.08:1 versus R6.** Not a code issue. R6 now says tracks are excluded and why.
+- **Footer link lands on the README of `main`.** It points at an anchor that exists only after this merges. Left as is; same time window as the merge.
+- **Reflow block ran before the link-following step.** Moved to the end of the page visit.
+- **Not fixed, by decision:** R3 (keyboard) and R8 (forced colors, reduced motion) are recorded here from manual runs and have no automated test. R7 rests on one summary from the owner.

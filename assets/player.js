@@ -33,6 +33,7 @@
       '<form action="players.html" method="get" class="controls"><div class="field grow"><label for="f-q">Search all players</label><input id="f-q" name="q" type="search" value="' + esc(name) + '" autocomplete="off"></div>' +
       '<button class="btn primary" type="submit">Search</button></form>' +
       '<p><a href="players.html">Browse the full player table</a></p></div>';
+    if (name) Site.announce("No player named " + name + " was found.");
   }
 
   function chartSVG(pts, current) {

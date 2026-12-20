@@ -32,7 +32,7 @@ Then open http://localhost:8000. The README's [How to Run](README.md#-how-to-run
 2. Keep each branch to one change. If you spot something unrelated, open a separate issue.
 3. For anything bigger than a one-file fix, write a short plan in `docs/plans/` first. Look at an existing one for the shape.
 4. Run the checks below before you push.
-5. Open a pull request. The template has a checklist; fill it in.
+5. Open a pull request. The [pull request template](.github/pull_request_template.md) has a checklist; fill it in.
 
 ## Checks to run first
 
@@ -51,6 +51,8 @@ npm ci
 node tests/site/browser_check.js
 ```
 
+The browser check looks for Chrome in its macOS location. On Linux or Windows, add `--chrome "/path/to/chrome"`.
+
 CI also rebuilds 2023 to 2026 from the raw files and fails if anything in `data/` changes. If your change to the pipeline is meant to change the numbers, commit the regenerated files with it.
 
 Please don't add files the pipeline doesn't produce under `data/`, and don't commit `.DS_Store` or other editor junk. `check_repo_files.py` will tell you if you did.
@@ -66,4 +68,4 @@ I merge pull requests myself, usually with a squash so each change is one commit
 
 ## Questions
 
-Open an issue and start the title with "Question:". There is no chat room or mailing list.
+Open an [issue](https://github.com/smonroe6/WNBA-Player-Rating/issues/new?title=Question%3A) and start the title with "Question:". There is no chat room or mailing list.

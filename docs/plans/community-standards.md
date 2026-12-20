@@ -52,7 +52,7 @@ Things the new files need to agree with:
 The biggest file, and the other files link to it.
 
 - [x] Draft `CONTRIBUTING.md`: ways to help, set up and run tests, branch and PR steps, what CI checks, where to ask questions.
-- [ ] Run every command in it from a clean clone in a temp folder. (Not done: ran the test commands in this checkout only. The clone, pip install and http.server steps are copied from the README.)
+- [ ] Run every command in it from a clean clone in a temp folder. (Done in a fresh clone of the branch: `check_repo_files.py`, pytest and the JS tests pass. `pip install` and the browser check were not re-run there; CI runs both.)
 - [x] Unslop pass.
 
 **Done when:** a fresh clone follows the file top to bottom and the tests pass, and `grep -c '—' CONTRIBUTING.md` prints 0.
@@ -96,3 +96,12 @@ R1 P2 · R2 P2 · R3 P1 · R4 P1 · R5 P1 · R6 P1 · R7 P3 · R8 P3 · R9 P4 ·
 ## Out of scope
 
 A support file, funding file, CODEOWNERS, discussions, and a changelog. None of them are on the community checklist.
+
+## Independent review (2026-12-20)
+
+A fresh agent reviewed the branch against R1 to R16. Met: R1 to R5, R9 to R11, R16. Findings and what I did:
+
+- **High: the security link depends on private reporting, which is off.** `SECURITY.md` and `config.yml` send people to "Report a vulnerability". Added a fallback to `SECURITY.md` (open an issue asking for a private route). Turning the setting on is still the owner's call and must happen before merge (R8 stays open).
+- **Medium: no contact link for questions (R12).** Added a "Question" link to `config.yml`.
+- **Medium: conduct reports start with a public issue.** Kept, per D1, but it is a real weakness: the reporter has no private channel until the owner replies somewhere else. Listed as a known gap in the PR. An email address would fix it.
+- **Low:** `SECURITY.md` says "I'll try to reply within a week"; the owner should confirm that is realistic. Added the `--chrome` note for non-macOS users and a link to the PR template in `CONTRIBUTING.md`. The README heading keeps the README's own emoji style.

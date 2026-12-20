@@ -50,7 +50,7 @@ def fetch_html(season: int, cache_ttl_min: float, retries: int = 4,
                refresh: bool = False) -> str:
     """Download the totals page, using a short-lived on-disk cache and retries."""
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    cache = CACHE_DIR / f"{season}_totals.html"
+    cache = CACHE_DIR / f"{season}_totals.utf8.html"
     if not refresh and cache.exists():
         age_min = (time.time() - cache.stat().st_mtime) / 60
         if age_min < cache_ttl_min:
@@ -69,8 +69,14 @@ def fetch_html(season: int, cache_ttl_min: float, retries: int = 4,
                     wait = max(wait, int(retry_after))
                 raise requests.HTTPError(f"HTTP {resp.status_code}")
             resp.raise_for_status()
-            cache.write_text(resp.text, encoding="utf-8")
-            return resp.text
+            # Decode the bytes ourselves: without a declared charset `resp.text`
+            # guesses ISO-8859-1 and garbles names like Nogić (issue #13).
+            try:
+                html = resp.content.decode("utf-8")
+            except UnicodeDecodeError as err:
+                raise SystemExit(f"Season {season} page is not valid UTF-8 ({err}); not saving it.")
+            cache.write_text(html, encoding="utf-8")
+            return html
         except requests.RequestException as err:
             last_err = err
             if attempt < retries:

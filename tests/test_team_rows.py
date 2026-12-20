@@ -6,6 +6,7 @@ import pytest
 
 import clean
 import pipeline
+import write
 from metrics import add_metrics
 
 REPO = Path(__file__).resolve().parent.parent
@@ -57,10 +58,10 @@ def sandbox(tmp_path, monkeypatch):
     for name in ("Raw", "Cleaned", "Metrics"):
         (tmp_path / name).mkdir()
     (tmp_path / "Metrics" / "CurrentSeasonTeams").mkdir()
-    monkeypatch.setattr(pipeline, "RAW_DIR", tmp_path / "Raw")
-    monkeypatch.setattr(pipeline, "CLEAN_DIR", tmp_path / "Cleaned")
-    monkeypatch.setattr(pipeline, "METRICS_DIR", tmp_path / "Metrics")
-    monkeypatch.setattr(pipeline, "TEAMS_DIR", tmp_path / "Metrics" / "CurrentSeasonTeams")
+    monkeypatch.setattr(write, "RAW_DIR", tmp_path / "Raw")
+    monkeypatch.setattr(write, "CLEAN_DIR", tmp_path / "Cleaned")
+    monkeypatch.setattr(write, "METRICS_DIR", tmp_path / "Metrics")
+    monkeypatch.setattr(write, "TEAMS_DIR", tmp_path / "Metrics" / "CurrentSeasonTeams")
     (tmp_path / "Raw" / "2026Data.csv").write_bytes((REPO / "data/Raw/2026Data.csv").read_bytes())
     return tmp_path
 

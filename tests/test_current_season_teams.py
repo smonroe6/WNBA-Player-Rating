@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 import pipeline
+import write
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -18,10 +19,10 @@ def sandbox(tmp_path, monkeypatch):
         (tmp_path / name).mkdir()
     teams = tmp_path / "Metrics" / "CurrentSeasonTeams"
     teams.mkdir()
-    monkeypatch.setattr(pipeline, "RAW_DIR", tmp_path / "Raw")
-    monkeypatch.setattr(pipeline, "CLEAN_DIR", tmp_path / "Cleaned")
-    monkeypatch.setattr(pipeline, "METRICS_DIR", tmp_path / "Metrics")
-    monkeypatch.setattr(pipeline, "TEAMS_DIR", teams)
+    monkeypatch.setattr(write, "RAW_DIR", tmp_path / "Raw")
+    monkeypatch.setattr(write, "CLEAN_DIR", tmp_path / "Cleaned")
+    monkeypatch.setattr(write, "METRICS_DIR", tmp_path / "Metrics")
+    monkeypatch.setattr(write, "TEAMS_DIR", teams)
 
     def add_raw(*seasons):
         for s in seasons:

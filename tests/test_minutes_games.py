@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 import pipeline
+import write
 
 REPO = Path(__file__).resolve().parent.parent
 RAW_COLS = ["Player", "Team", "Pos", "G", "MP", "GS", "FG", "FGA", "FT", "FTA",
@@ -27,10 +28,10 @@ def sandbox(tmp_path, monkeypatch):
     for name in ("Raw", "Cleaned", "Metrics"):
         (tmp_path / name).mkdir()
     (tmp_path / "Metrics" / "CurrentSeasonTeams").mkdir()
-    monkeypatch.setattr(pipeline, "RAW_DIR", tmp_path / "Raw")
-    monkeypatch.setattr(pipeline, "CLEAN_DIR", tmp_path / "Cleaned")
-    monkeypatch.setattr(pipeline, "METRICS_DIR", tmp_path / "Metrics")
-    monkeypatch.setattr(pipeline, "TEAMS_DIR", tmp_path / "Metrics" / "CurrentSeasonTeams")
+    monkeypatch.setattr(write, "RAW_DIR", tmp_path / "Raw")
+    monkeypatch.setattr(write, "CLEAN_DIR", tmp_path / "Cleaned")
+    monkeypatch.setattr(write, "METRICS_DIR", tmp_path / "Metrics")
+    monkeypatch.setattr(write, "TEAMS_DIR", tmp_path / "Metrics" / "CurrentSeasonTeams")
     rows = [_row("Starter Sam", 30, 900), _row("Tiny Tia", 3, 18, pts=40),
             _row("Zero Zoe", 1, 0, pts=5)]
     pd.DataFrame(rows, columns=RAW_COLS).to_csv(tmp_path / "Raw" / "2026Data.csv", index=False)
@@ -85,7 +86,7 @@ def test_combined_file_refuses_season_files_without_games_and_minutes(sandbox):
     old = read(sandbox, "2026Metrics.csv").drop(columns=["G", "MP"])
     old.to_csv(sandbox / "Metrics" / "2026Metrics.csv", index=False)
     with pytest.raises(ValueError, match=r"2026Metrics\.csv.*G.*MP|2026Metrics\.csv.*MP.*G"):
-        pipeline.write_combined()
+        write.write_combined()
 
 
 METRICS_DIR = REPO / "data" / "Metrics"

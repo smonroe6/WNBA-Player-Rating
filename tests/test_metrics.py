@@ -81,6 +81,7 @@ def test_from_raw_never_touches_the_network(tmp_path, monkeypatch):
 
     import fetch
     import pipeline
+    import write
 
     repo = Path(__file__).resolve().parent.parent
     for name in ("Raw", "Cleaned", "Metrics"):
@@ -88,10 +89,10 @@ def test_from_raw_never_touches_the_network(tmp_path, monkeypatch):
     shutil.copy(repo / "data" / "Raw" / "2025Data.csv", tmp_path / "Raw")
     teams = tmp_path / "Metrics" / "CurrentSeasonTeams"
     teams.mkdir()
-    monkeypatch.setattr(pipeline, "RAW_DIR", tmp_path / "Raw")
-    monkeypatch.setattr(pipeline, "CLEAN_DIR", tmp_path / "Cleaned")
-    monkeypatch.setattr(pipeline, "METRICS_DIR", tmp_path / "Metrics")
-    monkeypatch.setattr(pipeline, "TEAMS_DIR", teams)
+    monkeypatch.setattr(write, "RAW_DIR", tmp_path / "Raw")
+    monkeypatch.setattr(write, "CLEAN_DIR", tmp_path / "Cleaned")
+    monkeypatch.setattr(write, "METRICS_DIR", tmp_path / "Metrics")
+    monkeypatch.setattr(write, "TEAMS_DIR", teams)
 
     def boom(*a, **k):
         raise AssertionError("network call during --from-raw")

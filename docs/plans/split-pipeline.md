@@ -36,7 +36,7 @@
 
 - **R1** `fetch.py` holds `URL`, `USER_AGENT`, `CACHE_DIR`, `fetch_html`, `parse_raw`, and is the only module that imports `requests`. No writes outside `CACHE_DIR`.
 - **R2** `clean.py` holds `EXPECTED_RAW`, `CORE_STATS`, `TEXT_COLS`, `SeasonNotStarted`, `clean`, `clean_team_rows` (and their private helpers). Pure DataFrame in, DataFrame out: no network, no file paths, no `requests`.
-- **R3** `write.py` holds the four directories, `CSV_KW`, `MIN_TEAM_FRACTION`, `known_seasons`, `prune_team_files`, `write_outputs`, `write_combined`, and new `write_raw(season, raw)` and `write_cleaned(season, cleaned, team_rows)` that replace the three inline `to_csv` calls. Every file it writes keeps the same name, columns, rounding and line endings.
+- **R3** `write.py` holds the four directories, `CSV_KW`, `MIN_TEAM_FRACTION`, `known_seasons`, `prune_team_files`, `write_outputs`, `write_combined`, and new `read_raw`, `write_raw`, `write_cleaned`, `write_team_cleaned`, `make_dirs` and `write_last_updated`, which replace the three inline `to_csv` calls. Every file it writes keeps the same name, columns, rounding and line endings.
 - **R4** `seasons.py` holds `FIRST_SEASON`, `SEASON_START_MONTH`, `_today`, `default_season`. No I/O.
 - **R5** `pipeline.py` keeps only the docstring, `build_season`, `_log_zero_minutes` and `main` (argument parsing and sequencing). It defines no cleaning rule, no path and no file-name pattern.
 - **R6** No behaviour change: all 106 existing tests pass with the same assertions, and `python pipeline.py --season 2023 2024 2025 2026 --from-raw` leaves `git status --porcelain -- data` empty. Console output and CLI flags/help text are unchanged.
@@ -84,11 +84,11 @@ Each phase ends with the full test suite green and the byte-for-byte rebuild che
 
 ### Phase 3: `write.py`, slim `pipeline.py`, README (R3, R5, R7, R8, R10, R11)
 
-- [ ] Move the write names and `known_seasons` to `write.py`; add `write_raw` and `write_cleaned` and call them from `build_season` in the same order as today.
-- [ ] Retarget the `RAW_DIR` / `CLEAN_DIR` / `METRICS_DIR` / `TEAMS_DIR` patches to `write` in every test file that has them.
-- [ ] Check `pipeline.py` against R5: no paths, no file-name patterns, no cleaning rules left.
-- [ ] README Project Structure: add the four modules; update the `pipeline.py` line. Re-check the `pipeline.py` docstring still matches the files written.
-- [ ] Confirm `update_wnba.sh` and both workflows need no edit (grep for `pipeline`); run `python check_repo_files.py`.
+- [x] Move the write names and `known_seasons` to `write.py`; add `write_raw` and `write_cleaned` and call them from `build_season` in the same order as today.
+- [x] Retarget the `RAW_DIR` / `CLEAN_DIR` / `METRICS_DIR` / `TEAMS_DIR` patches to `write` in every test file that has them.
+- [x] Check `pipeline.py` against R5: no paths, no file-name patterns, no cleaning rules left.
+- [x] README Project Structure: add the four modules; update the `pipeline.py` line. Re-check the `pipeline.py` docstring still matches the files written.
+- [x] Confirm `update_wnba.sh` and both workflows need no edit (grep for `pipeline`); run `python check_repo_files.py`.
 
 **Done when:** full tests pass, `git status --porcelain` empty after them, rebuild unchanged, `python pipeline.py --help` text identical to main's (diff the two outputs), `check_repo_files.py` exits 0.
 

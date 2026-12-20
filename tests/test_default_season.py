@@ -9,6 +9,7 @@ import pytest
 import clean
 import fetch
 import pipeline
+import write
 import seasons
 
 REPO = Path(__file__).resolve().parent.parent
@@ -27,10 +28,10 @@ def sandbox(tmp_path, monkeypatch):
     for name in ("Raw", "Cleaned", "Metrics"):
         (tmp_path / name).mkdir()
     (tmp_path / "Metrics" / "CurrentSeasonTeams").mkdir()
-    monkeypatch.setattr(pipeline, "RAW_DIR", tmp_path / "Raw")
-    monkeypatch.setattr(pipeline, "CLEAN_DIR", tmp_path / "Cleaned")
-    monkeypatch.setattr(pipeline, "METRICS_DIR", tmp_path / "Metrics")
-    monkeypatch.setattr(pipeline, "TEAMS_DIR", tmp_path / "Metrics" / "CurrentSeasonTeams")
+    monkeypatch.setattr(write, "RAW_DIR", tmp_path / "Raw")
+    monkeypatch.setattr(write, "CLEAN_DIR", tmp_path / "Cleaned")
+    monkeypatch.setattr(write, "METRICS_DIR", tmp_path / "Metrics")
+    monkeypatch.setattr(write, "TEAMS_DIR", tmp_path / "Metrics" / "CurrentSeasonTeams")
     shutil.copy(REPO / "data/Raw/2026Data.csv", tmp_path / "Raw")
     return tmp_path
 

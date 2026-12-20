@@ -61,25 +61,9 @@ R/               → The write-up of how the WNBA PER weights were fit
 docs/            → Design plan and mockups (not published on the site)
 ```
 
-The site is plain HTML, CSS and JavaScript with no build step. It reads the CSV files in
-`data/` in the browser, so a data refresh updates the site without touching any page.
-To run it locally: `python3 -m http.server`, then open http://localhost:8000.
-JavaScript tests (Node 20 or newer; the `*.test.js` pattern matters, because Node 22 no longer accepts a bare folder):
-
-```bash
-node --test tests/site/*.test.js
-```
-
-Browser checks (console errors, failed requests, internal links, page metadata and an axe accessibility scan across the site). They need Node 22.12 or newer, your installed Chrome, and two dev-only npm packages:
-
-```bash
-npm ci
-node tests/site/browser_check.js        # add --chrome "/path/to/chrome" if Chrome is elsewhere
-```
-
-Traded players: the player table, rankings and `{year}Metrics.csv` count each player once, using the combined "TOT" row. Team pages use `{year}TeamData.csv` and `{year}TeamMetrics.csv` instead, where a traded player has one row per team with only the stats earned there (shown as a "partial season"). The pipeline test checks that a traded player's team rows add up to the TOT row in every season.
-
-Pull requests to `main` run all of these automatically (`.github/workflows/pr-checks.yml`): the Python tests, the JavaScript tests on Node 22, a `--from-raw` rebuild that must leave `data/` unchanged, and the browser checks.
+The site is plain HTML, CSS and JavaScript with no build step; it reads the CSV files in `data/`
+in the browser. To run it, test it, or see how traded players are counted, see [How to Run](#-how-to-run)
+and [How the data files are written](#how-the-data-files-are-written).
 
 ## 📈 Metrics Explained
 
@@ -115,54 +99,151 @@ See how these were computed on my site [here](https://smonroe6.github.io/WNBA-Pl
 
 ## 🚀 How to Run
 
+The `data/` folder is already committed, so you can look at the site (step 4) without running the
+pipeline. Run the pipeline (step 3) when you want fresh numbers. Commands use `python3`.
+
 ### 1. Clone the repo
 
-git clone https://github.com/smonroe6/WNBA-Player-Rating.git  
+```bash
+git clone https://github.com/smonroe6/WNBA-Player-Rating.git
 cd WNBA-Player-Rating
+```
 
 ### 2. Install dependencies
 
+```bash
 pip install -r requirements.txt
+```
 
-(pandas, lxml for `read_html`, requests, and pytest for the tests.)
+This installs pandas, lxml (for `read_html`), requests, and pytest.
 
 ### 3. Run the pipeline
 
-python pipeline.py                      # current season (last year until May)
-python pipeline.py --season 2026        # a specific season
-python pipeline.py --season 2025 2026   # several seasons
-python pipeline.py --season 2026 --from-raw   # rebuild from data/Raw, no network
-python pipeline.py --season 2026 --min-minutes 100
+Most people only need this one command. It downloads the current season from Basketball-Reference
+and rebuilds every file for it:
 
-A new season needs no code edits. Pages are cached in `data/.cache` for 30 minutes
-(`--refresh` to bypass), requests retry with backoff, and the scraper checks that the
-expected columns are present. `--min-minutes` drops small-sample players (per-minute
-metrics such as PER otherwise rank a 3-game player above real starters); the default
-keeps everyone so the published tables are unchanged.
+```bash
+python3 pipeline.py
+```
 
-**Filtering small samples.** Every ratings file (`{year}Metrics.csv`, `{year}TeamMetrics.csv`,
-`AllPlayersMetrics.csv` and the `CurrentSeasonTeams/` files) has `G` and `MP` columns, so you can
-filter without joining anything. Per-minute ratings are noisy on tiny samples (in 2026 the top PER
-came from 3 games and 18 minutes), so a leaderboard should require a minimum. The site uses
-7 minutes per team game played so far; for example `df[df["MP"] >= 200]`.
+"Current season" means this year from May on, and last year before that (or if this year has no
+players yet). A new season needs no code edits.
 
-**Zero-minute players** (a player who appeared in a game without playing a minute) are kept, with
-`G` and `MP` filled in and an empty `NBAPER` and `WNBAPER`, because a per-minute rating does not
-exist for them. `WinScore` and `Efficiency` are per game, so they are still filled in. Each build
-prints a line naming these players, and the site treats an empty rating as "no rating".
+Other options, added to the same command:
 
-`data/Metrics/CurrentSeasonTeams/` normally holds only the highest season the data knows about
-(the seasons already in `data/Metrics` plus the ones you pass, never later than the current
-calendar year). Rebuilding an older year on its own (for example `--season 2024`) never touches
-it. When the current season is rebuilt, team files from earlier seasons or teams that no longer
-exist are removed, but only after everything else has been written, and only if the new season
-has at least 80% as many teams as the folder already holds. If it has fewer, which usually means
-a partial scrape, the run prints a warning and leaves the old files in place, so for a while the
-folder can hold files from two seasons; rerun once the scrape is complete. `--season` accepts 1997 up to the current year.
+| Option | What it does | Example |
+|---|---|---|
+| `--season YEAR [YEAR ...]` | Build specific seasons instead (1997 up to this year) | `python3 pipeline.py --season 2025 2026` |
+| `--from-raw` | No network: rebuild from the files already in `data/Raw` | `python3 pipeline.py --season 2026 --from-raw` |
+| `--min-minutes N` | Drop players with fewer than N total minutes (default 0 keeps everyone) | `python3 pipeline.py --season 2026 --min-minutes 100` |
+| `--refresh` | Ignore the page cache and download again | `python3 pipeline.py --refresh` |
 
-### 4. Test
+Two more are rarely needed: `--cache-ttl MINUTES` (how long a cached page is reused, default 30) and
+`--delay SECONDS` (pause between seasons when downloading, default 4).
 
-python -m pytest
+**What you should see.** A successful run prints one block per season, then the combined file.
+For `python3 pipeline.py --season 2026 --from-raw` (the counts change as the season goes on):
+
+```
+[2026]
+  238 players scored
+  260 player-team rows scored
+AllPlayersMetrics.csv: seasons [2023, 2024, 2025, 2026]
+```
+
+A download run can also print `using cached page`, a retry line, or a `WARNING:` line. The run
+ends with no error and the command returns to the prompt. Then `git status` shows which files
+changed:
+
+- `data/Raw/{year}Data.csv`: the new scrape (download runs only)
+- `data/Cleaned/` and `data/Metrics/`: the cleaned and rated files for that season, and `AllPlayersMetrics.csv`
+- `data/Metrics/last_updated.txt`: the refresh time (download runs only)
+
+A `--from-raw` rebuild of seasons already in the repo changes nothing; that is how the checks on
+each pull request confirm that the code and the data still agree. For what each file holds and
+how old team files are cleaned up, see [How the data files are written](#how-the-data-files-are-written).
+
+### 4. View the site
+
+The site is plain HTML, CSS and JavaScript with no build step. It reads the CSV files in `data/`
+in the browser, so a data refresh updates the site without touching any page.
+
+```bash
+python3 -m http.server
+```
+
+Then open http://localhost:8000.
+
+### 5. Test
+
+```bash
+python3 -m pytest
+```
+
+JavaScript tests (Node 20 or newer; the `*.test.js` pattern matters, because Node 22 no longer
+accepts a bare folder):
+
+```bash
+node --test tests/site/*.test.js
+```
+
+Browser checks (console errors, failed requests, internal links, page metadata and an axe
+accessibility scan across the site). They need Node 22.12 or newer, your installed Chrome, and two
+dev-only npm packages:
+
+```bash
+npm ci
+node tests/site/browser_check.js        # add --chrome "/path/to/chrome" if Chrome is elsewhere
+```
+
+Pull requests to `main` run all of these automatically (`.github/workflows/pr-checks.yml`):
+
+- the Python tests
+- the JavaScript tests on Node 22
+- a `--from-raw` rebuild that must leave `data/` unchanged
+- the browser checks
+
+## How the data files are written
+
+**Which files each season gets.** For every season the pipeline writes `data/Raw/{Y}Data.csv`
+(unmodified scrape), `data/Cleaned/{Y}Data.csv` (one row per player) and `data/Cleaned/{Y}TeamData.csv`
+(one row per player per team), `data/Metrics/{Y}Metrics.csv` and `data/Metrics/{Y}TeamMetrics.csv`,
+and, for the newest season only, the `data/Metrics/CurrentSeasonTeams/` files. `AllPlayersMetrics.csv` combines every season found in `data/Metrics`.
+
+**Downloading.** Pages are cached in `data/.cache` for 30 minutes (`--refresh` bypasses the cache),
+requests retry with backoff, and the scraper checks that the expected columns are present.
+
+**Filtering small samples.**
+- Every ratings file (`{year}Metrics.csv`, `{year}TeamMetrics.csv`, `AllPlayersMetrics.csv` and the
+  `CurrentSeasonTeams/` files) has `G` and `MP` columns, so you can filter without joining anything.
+- Per-minute ratings are noisy on tiny samples (in 2026 the top PER came from 3 games and 18
+  minutes), so a leaderboard should require a minimum. For example `df[df["MP"] >= 200]`.
+- The site uses 7 minutes per team game played so far.
+- `--min-minutes` drops those players when the files are written. The default keeps everyone, so
+  the published tables are unchanged. The per-team rows are never filtered.
+
+**Zero-minute players** (a player who appeared in a game without playing a minute):
+- They are kept, with `G` and `MP` filled in and an empty `NBAPER` and `WNBAPER`, because a
+  per-minute rating does not exist for them.
+- `WinScore` and `Efficiency` are per game, so they are still filled in.
+- Each build prints a line naming these players, and the site treats an empty rating as "no rating".
+
+**Traded players.**
+- The player table, rankings and `{year}Metrics.csv` count each player once, using the combined "TOT" row.
+- Team pages use `{year}TeamData.csv` and `{year}TeamMetrics.csv` instead, where a traded player
+  has one row per team with only the stats earned there (shown as a "partial season").
+- The pipeline test checks that a traded player's team rows add up to the TOT row in every season.
+
+**The `CurrentSeasonTeams/` folder.**
+- It normally holds only the highest season the data knows about: the seasons already in
+  `data/Metrics` plus the ones you pass, never later than the current calendar year.
+- Rebuilding an older year on its own (for example `--season 2024`) never touches it.
+- When the current season is rebuilt, team files from earlier seasons or teams that no longer exist
+  are removed, but only after everything else has been written.
+- That cleanup runs only if the new season has at least 80% as many teams as the folder already
+  holds. If it has fewer, which usually means a partial scrape, the run prints a warning and
+  leaves the old files in place, so for a while the folder can hold files from two seasons.
+  Rerun once the scrape is complete.
 
 ## ✅ Future Enhancements
 

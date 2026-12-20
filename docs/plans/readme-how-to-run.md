@@ -54,14 +54,14 @@ Each phase is small enough to finish in one sitting and leaves the README valid.
 - **Done when:** the Facts section lists each old claim with its source file/line, and the `data/` status check printed nothing.
 
 ### Phase 2: Rewrite steps 1-4 - covers R1, R2, R4, R5, R7
-- [ ] Steps 1, 2 and 4 into code blocks; `python` to `python3` (D2).
-- [ ] Step 3: lead command, options table, "what you should see" with the captured output and changed-files list.
-- [ ] Add "View the site" step; replace Project Structure's duplicate local-run text with a link.
+- [x] Steps 1, 2 and 4 into code blocks; `python` to `python3` (D2).
+- [x] Step 3: lead command, options table, "what you should see" with the captured output and changed-files list.
+- [x] Add "View the site" step; replace Project Structure's duplicate local-run text with a link.
 - **Done when:** (a) `awk` over the How to Run section finds no command line outside a fence; (b) every flag in the README is in the `--help` output and every flag in `--help` is in the README; (c) `git diff main...HEAD -- README.md` shows no change inside lines 84-114 (Metrics Explained).
 
 ### Phase 3: Move maintainer details - covers R3, R7
-- [ ] Create "How the data files are written" after How to Run: current-season folder, 80% rule, partial scrape, pruning order, cache and retries, small-sample filtering, zero-minute players, traded players (D3, D4).
-- [ ] Shorten the old paragraphs to bullets without dropping a fact.
+- [x] Create "How the data files are written" after How to Run: current-season folder, 80% rule, partial scrape, pruning order, cache and retries, small-sample filtering, zero-minute players, traded players (D3, D4).
+- [x] Shorten the old paragraphs to bullets without dropping a fact.
 - **Done when:** each fact in the Phase 1 list appears in exactly one place in the README (checked by listing the old sentence and its new location in the Facts section), and Step 3 no longer mentions `CurrentSeasonTeams`, `80%` or `prune`.
 
 ### Phase 4: Audit the rest and verify from a clean checkout - covers R6, R8
@@ -115,3 +115,9 @@ A live run (no `--from-raw`) can also print `  using cached page (N min old)`, `
 | F12 | **New:** `--delay` (default 4s) is the pause between seasons when fetching live | `pipeline.main` |
 
 F11 matters for R4: "which files change" differs for a live run and a `--from-raw` run.
+
+## Phase 2-3 results
+
+- Step 3 flags equal `--help` flags (only `|---|` table separator differs from the grep). Metrics Explained section identical to main. No `CurrentSeasonTeams`, `80%` or `prune` in step 3. No command outside a fence.
+- Decision made while building: the Test step (new step 5) now holds the JS tests, browser checks and the PR-checks list that used to sit in Project Structure; Project Structure keeps one pointer sentence. The new data-files heading has no emoji so its anchor is `#how-the-data-files-are-written`.
+- Fact placement: F1 step 3 · F2 data-files "Downloading" · F3 same · F4 same · F5 data-files "Filtering" + step 3 table · F6 table · F7/F8 data-files · F9/F10 data-files "CurrentSeasonTeams" · F11 step 3 "changed files" · F12 step 3.

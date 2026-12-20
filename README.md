@@ -58,7 +58,20 @@ docs/            → Design plan and mockups (not published on the site)
 The site is plain HTML, CSS and JavaScript with no build step. It reads the CSV files in
 `data/` in the browser, so a data refresh updates the site without touching any page.
 To run it locally: `python3 -m http.server`, then open http://localhost:8000.
-JavaScript tests: `node --test tests/site/`.
+JavaScript tests (Node 20 or newer; the `*.test.js` pattern matters, because Node 22 no longer accepts a bare folder):
+
+```bash
+node --test tests/site/*.test.js
+```
+
+Browser checks (console errors, failed requests, internal links, page metadata and an axe accessibility scan across the site). They need Node 22.12 or newer, your installed Chrome, and two dev-only npm packages:
+
+```bash
+npm ci
+node tests/site/browser_check.js        # add --chrome "/path/to/chrome" if Chrome is elsewhere
+```
+
+Pull requests to `main` run all of these automatically (`.github/workflows/pr-checks.yml`): the Python tests, the JavaScript tests on Node 22, a `--from-raw` rebuild that must leave `data/` unchanged, and the browser checks.
 
 ## 📈 Metrics Explained
 

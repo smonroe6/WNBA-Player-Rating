@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /* Browser checks for the static site: console errors, failed requests, internal links, page metadata, axe-core scan.
  *
- * Needs three npm packages that are NOT part of this repo (install them anywhere):
- *   npm install puppeteer-core axe-core        (uses your installed Google Chrome)
- * Run:  NODE_PATH=/path/to/node_modules node tests/site/browser_check.js [--chrome "/path/to/chrome"]
+ * Needs the dev dependencies in package.json (puppeteer-core, axe-core; Node 22.12 or newer) and an installed Chrome:
+ *   npm ci
+ * Run:  node tests/site/browser_check.js [--chrome "/path/to/chrome"]
  * Exit code is 1 if anything fails.
  */
 const http = require("http"), fs = require("fs"), path = require("path");

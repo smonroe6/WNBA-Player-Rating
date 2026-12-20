@@ -1,0 +1,16 @@
+{
+  "name": "wnba-player-rating",
+  "private": true,
+  "description": "Dev-only tooling for the static site's browser checks. The site itself has no build step.",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "test": "node --test tests/site/*.test.js",
+    "browser-check": "node tests/site/browser_check.js"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1",
+    "puppeteer-core": "^26.3.0"
+  }
+}

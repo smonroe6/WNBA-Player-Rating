@@ -72,3 +72,31 @@ def test_clean_survives_missing_duplicate_columns():
 def test_clean_rejects_layout_change():
     with pytest.raises(ValueError):
         clean(_raw().drop(columns=["STL"]))
+
+
+def test_from_raw_never_touches_the_network(tmp_path, monkeypatch):
+    """CI and offline rebuilds must not contact Basketball-Reference."""
+    import shutil
+    from pathlib import Path
+
+    import pipeline
+
+    repo = Path(__file__).resolve().parent.parent
+    for name in ("Raw", "Cleaned", "Metrics"):
+        (tmp_path / name).mkdir()
+    shutil.copy(repo / "data" / "Raw" / "2025Data.csv", tmp_path / "Raw")
+    teams = tmp_path / "Metrics" / "CurrentSeasonTeams"
+    teams.mkdir()
+    monkeypatch.setattr(pipeline, "RAW_DIR", tmp_path / "Raw")
+    monkeypatch.setattr(pipeline, "CLEAN_DIR", tmp_path / "Cleaned")
+    monkeypatch.setattr(pipeline, "METRICS_DIR", tmp_path / "Metrics")
+    monkeypatch.setattr(pipeline, "TEAMS_DIR", teams)
+
+    def boom(*a, **k):
+        raise AssertionError("network call during --from-raw")
+
+    monkeypatch.setattr(pipeline.requests, "get", boom)
+    monkeypatch.setattr(pipeline.requests.Session, "request", boom)
+    assert pipeline.main(["--season", "2025", "--from-raw"]) == 0
+    assert (tmp_path / "Metrics" / "2025Metrics.csv").exists()
+    assert not (tmp_path / "Metrics" / "last_updated.txt").exists()

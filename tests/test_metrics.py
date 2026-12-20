@@ -16,7 +16,7 @@ def row():
 
 def test_efficiency(row):
     # (140+40+40+10-15-50-5)/10
-    assert metrics.efficiency(row)[0] == pytest.approx(99.0)
+    assert metrics.efficiency(row)[0] == pytest.approx(16.0)
 
 
 def test_win_score(row):

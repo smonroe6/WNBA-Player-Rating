@@ -127,6 +127,7 @@ def test_crash_after_writing_outputs_prunes_nothing(sandbox):
     pipeline.main(["--season", "2026", "--from-raw"])
     (sandbox.teams / "XXX.csv").write_text("old\n")
     (sandbox.metrics / "2020Metrics.csv").write_text("")           # makes write_combined crash
-    with pytest.raises(Exception):
+    with pytest.raises(pd.errors.EmptyDataError):
         pipeline.main(["--season", "2026", "--from-raw"])
-    assert (sandbox.teams / "XXX.csv").exists()
+    assert (sandbox.teams / "2026Metrics.csv").exists()   # the run got as far as writing outputs
+    assert (sandbox.teams / "XXX.csv").exists()           # ...but pruning never ran

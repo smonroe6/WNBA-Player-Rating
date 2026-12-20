@@ -132,13 +132,14 @@ expected columns are present. `--min-minutes` drops small-sample players (per-mi
 metrics such as PER otherwise rank a 3-game player above real starters); the default
 keeps everyone so the published tables are unchanged.
 
-`data/Metrics/CurrentSeasonTeams/` always holds only the highest season the data knows about
+`data/Metrics/CurrentSeasonTeams/` normally holds only the highest season the data knows about
 (the seasons already in `data/Metrics` plus the ones you pass, never later than the current
 calendar year). Rebuilding an older year on its own (for example `--season 2024`) never touches
 it. When the current season is rebuilt, team files from earlier seasons or teams that no longer
 exist are removed, but only after everything else has been written, and only if the new season
-has at least 80% as many teams as the folder already holds, so a partial scrape prints a warning
-instead of deleting files. `--season` accepts 1997 up to the current year.
+has at least 80% as many teams as the folder already holds. If it has fewer, which usually means
+a partial scrape, the run prints a warning and leaves the old files in place, so for a while the
+folder can hold files from two seasons; rerun once the scrape is complete. `--season` accepts 1997 up to the current year.
 
 ### 4. Test
 

@@ -1,7 +1,9 @@
 """Issue #9: CurrentSeasonTeams must only ever hold the current (highest known) season."""
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 
+import pandas as pd
 import pytest
 
 import pipeline
@@ -25,10 +27,8 @@ def sandbox(tmp_path, monkeypatch):
         for s in seasons:
             shutil.copy(REPO / "data" / "Raw" / f"{s}Data.csv", tmp_path / "Raw")
 
-    sandbox.add_raw = add_raw
-    sandbox.teams = teams
-    sandbox.metrics = tmp_path / "Metrics"
-    return sandbox
+    return SimpleNamespace(add_raw=add_raw, teams=teams, metrics=tmp_path / "Metrics",
+                           raw=tmp_path / "Raw")
 
 
 def snapshot(folder):
@@ -50,8 +50,11 @@ def test_rebuilding_an_old_season_alone_leaves_current_teams_untouched(sandbox):
 def test_a_new_highest_season_writes_the_team_files(sandbox):
     sandbox.add_raw(2025)
     pipeline.main(["--season", "2025", "--from-raw"])
-    assert (sandbox.teams / "2025Metrics.csv").exists()
-    assert any(p.name not in ("2025Metrics.csv",) for p in sandbox.teams.iterdir())
+    names = {p.name for p in sandbox.teams.iterdir()}
+    assert "2025Metrics.csv" in names
+    teams_2025 = {f"{t}.csv" for t in
+                  pd.read_csv(REPO / "data" / "Cleaned" / "2025Data.csv")["Team"].unique()}
+    assert names == teams_2025 | {"2025Metrics.csv"}
 
 
 def test_stale_team_files_are_pruned_and_unrelated_files_kept(sandbox):
@@ -73,4 +76,57 @@ def test_old_season_run_does_not_prune(sandbox):
     pipeline.main(["--season", "2025", "2026", "--from-raw"])
     (sandbox.teams / "XXX.csv").write_text("old\n")
     pipeline.main(["--season", "2025", "--from-raw"])
+    assert (sandbox.teams / "XXX.csv").exists()
+
+
+def _truncate_raw(raw_dir, season, teams):
+    """Make a partial scrape: keep only rows for the given teams."""
+    f = raw_dir / f"{season}Data.csv"
+    df = pd.read_csv(f)
+    df[df["Team"].isin(teams)].to_csv(f, index=False)
+
+
+def test_partial_current_season_does_not_wipe_other_teams(sandbox):
+    sandbox.add_raw(2026)
+    pipeline.main(["--season", "2026", "--from-raw"])
+    before = {p.name for p in sandbox.teams.iterdir()}
+    _truncate_raw(sandbox.raw, 2026, ["ATL", "CHI"])      # truncated scrape
+
+    pipeline.main(["--season", "2026", "--from-raw"])
+
+    assert before <= {p.name for p in sandbox.teams.iterdir()}   # nothing deleted
+
+
+def test_future_season_is_rejected_and_changes_nothing(sandbox, capsys):
+    sandbox.add_raw(2026)
+    pipeline.main(["--season", "2026", "--from-raw"])
+    before = snapshot(sandbox.teams)
+    with pytest.raises(SystemExit):
+        pipeline.main(["--season", "2072", "--from-raw"])
+    assert snapshot(sandbox.teams) == before
+    assert not (sandbox.metrics / "2072Metrics.csv").exists()
+
+
+def test_stray_future_metrics_file_is_not_treated_as_current(sandbox):
+    sandbox.add_raw(2026)
+    (sandbox.metrics / "2999Metrics.csv").write_text("Player,Pos\n")
+    pipeline.main(["--season", "2026", "--from-raw"])
+    assert (sandbox.teams / "2026Metrics.csv").exists()
+
+
+def test_new_highest_season_alongside_older_ones(sandbox):
+    sandbox.add_raw(2025, 2026)
+    pipeline.main(["--season", "2026", "2025", "--from-raw"])      # out of order
+    assert (sandbox.teams / "2026Metrics.csv").exists()
+    assert not (sandbox.teams / "2025Metrics.csv").exists()
+
+
+def test_crash_after_writing_outputs_prunes_nothing(sandbox):
+    """write_combined can fail (e.g. an empty stray metrics file); prune must wait for it."""
+    sandbox.add_raw(2026)
+    pipeline.main(["--season", "2026", "--from-raw"])
+    (sandbox.teams / "XXX.csv").write_text("old\n")
+    (sandbox.metrics / "2020Metrics.csv").write_text("")           # makes write_combined crash
+    with pytest.raises(Exception):
+        pipeline.main(["--season", "2026", "--from-raw"])
     assert (sandbox.teams / "XXX.csv").exists()

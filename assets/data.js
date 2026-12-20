@@ -190,7 +190,7 @@
     if (!q) return [];
     // One entry per person: spellings that differ only by accents (Geiselsoder / Geiselsöder)
     // collapse to the accented one, since player.html finds her under either.
-    var seen = {};
+    var seen = Object.create(null);
     names.forEach(function (n) {
       var k = norm(n), have = seen[k];
       if (!have || (/[^\x00-\x7f]/.test(n) && !/[^\x00-\x7f]/.test(have))) seen[k] = n;

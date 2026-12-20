@@ -342,7 +342,9 @@ const KNOWN_ACCENT_DRIFT = ["luisa geiselsoder"];   // 2025 "Geiselsoder", 2026 
 
 test("names that differ only by accents across seasons are all on the known list", () => {
   const spellings = {};
-  for (const f of seasonFiles()) for (const r of load("data/Metrics/" + f)) (spellings[D.norm(r.Player)] ||= new Set()).add(r.Player);
+  const files = [...seasonFiles().map((f) => "data/Metrics/" + f), "data/Metrics/AllPlayersMetrics.csv",
+    ...fs.readdirSync("data/Metrics").filter((f) => /^\d{4}TeamMetrics\.csv$/.test(f)).map((f) => "data/Metrics/" + f)];
+  for (const f of files) for (const r of load(f)) (spellings[D.norm(r.Player)] ||= new Set()).add(r.Player);
   const drift = Object.keys(spellings).filter((k) => spellings[k].size > 1).sort();
   assert.deepStrictEqual(drift, KNOWN_ACCENT_DRIFT, "new accent-only name drift: add it to the list or fix the data");
 });
@@ -356,4 +358,9 @@ test("a player is found in every season under either spelling", () => {
 test("suggestNames lists accent-variant spellings once, preferring the accented one", () => {
   assert.deepStrictEqual(D.suggestNames(["Luisa Geiselsoder", "Luisa Geiselsöder", "Kia Nurse"], "geisel", 8), ["Luisa Geiselsöder"]);
   assert.deepStrictEqual(D.suggestNames(["Luisa Geiselsöder", "Luisa Geiselsoder"], "geisel", 8), ["Luisa Geiselsöder"]);
+});
+
+test("suggestNames is safe for names that look like object keys", () => {
+  assert.deepStrictEqual(D.suggestNames(["__proto__", "constructor"], "_", 8), ["__proto__"]);
+  assert.deepStrictEqual(D.suggestNames(["constructor", "Constructor"], "constr", 8).length, 1);
 });

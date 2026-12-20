@@ -28,7 +28,7 @@
   }
 
   function chooseState() {
-    document.title = "Teams | WNBA Player Rating";
+    document.title = (params.get("team") ? "Team not found" : "Teams") + " | WNBA Player Rating";
     $("page-title").textContent = params.get("team") ? "We could not find that team" : "Teams";
     $("subtitle").textContent = params.get("team") ? "“" + params.get("team") + "” is not a current team code. Pick one below." : "Pick a team to see its roster ranked by WNBA PER.";
     $("avatar").textContent = "–"; $("stats").innerHTML = "";

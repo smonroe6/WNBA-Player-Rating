@@ -78,12 +78,19 @@ What nobody has done yet: a real screen reader pass, a keyboard walkthrough of e
 
 ### Phase 3: Contrast, motion, forced colors, titles, empty states (R6, R8, R9, R10)
 
-- [ ] Measure non-text colors against their neighbors and list ratios.
-- [ ] Emulate `forced-colors` and `prefers-reduced-motion` and screenshot each page.
-- [ ] Check page titles and the unknown player, unknown team and empty-search states with the live region.
-- [ ] Fix failures.
+- [x] Measure non-text colors against their neighbors and list ratios.
+- [x] Emulate `forced-colors` and `prefers-reduced-motion` and screenshot each page.
+- [x] Check page titles and the unknown player, unknown team and empty-search states with the live region.
+- [x] Fix failures.
 
 **Done when:** ratios are in the plan and every one is 3:1 or better, or fixed.
+
+**Result (2026-12-20):**
+- Non-text contrast: the form field borders (Season, Team, Minimum minutes, search) were 1.19:1 and are now 3.87:1 on the page and 4.2:1 on white. Chart line and points 7.95:1, average marker 13.4:1, bar fills 3.3 to 4.8:1 against their tracks. The bar tracks themselves are faint (1.08:1 on the panel on the player page), but the fill, the average marker and a printed number carry the information, so I left them. Card, panel and chip borders are decoration, not the only way to find the control, so they are left as they were.
+- Forced colors and reduced motion: both emulated on all four main pages. Text, links, chart, bars and the pressed metric button stay visible in forced colors. Under reduced motion there are no running animations and smooth scroll is off. One rough spot: in forced colors the ring that marks the current season on the player chart is small and filled, so the caption "The large ring marks 2026" is a bit off. Not fixed; listed under known gaps.
+- Titles: they change with season, team and player. The unknown-team page said "Teams"; it now says "Team not found". Unknown player and 404 already had the right titles.
+- Empty states: a search with no matches is announced ("Showing 0 of 238 players."), and unknown player, unknown team and 404 are full page loads, so the new title is what a screen reader hears first.
+- New checks in `browser_check.js`: form field borders need 3:1, and the two error pages must say "not found" in the title. Both failed before the fixes (256 field-border hits, 1 title hit). Now 162 pages, 0 problems; 112 Python and 60 JS tests pass.
 
 ### Phase 4: Screen reader pass (R7)
 

@@ -30,6 +30,9 @@ const EXPECT = {
   "team.html?team=ATL&season=2026": ["DeWanna Bonner", "partial season · 104 min with ATL"]
 };
 
+// Error pages must say so in the page title too (WCAG 2.4.2), not keep the generic one.
+const TITLE_HAS = { "team.html?team=XXX": "not found", "player.html?name=nobody": "not found" };
+
 const SEED = [
   "index.html", "players.html", "players.html?season=2024&team=LVA&q=wil", "players.html?q=zzzz",
   "player.html?name=A%27ja%20Wilson", "player.html?name=nobody", "team.html", "team.html?team=LVA",
@@ -69,6 +72,7 @@ const SEED = [
     if (!meta.h1 || meta.h1 !== 1) errs.push("h1 count " + meta.h1);
     if (!meta.lang) errs.push("no html lang");
     if (rel !== "404.html" && (!meta.desc || !meta.og)) errs.push("missing description or og:title");
+    if (TITLE_HAS[rel] && !meta.title.toLowerCase().includes(TITLE_HAS[rel])) errs.push("title should say '" + TITLE_HAS[rel] + "': " + meta.title);
     for (const want of EXPECT[rel] || []) {
       const text = await page.evaluate(() => document.body.innerText);
       if (!text.includes(want)) errs.push("expected text not found: " + want);
@@ -99,6 +103,17 @@ const SEED = [
       }
       [...new Set(noFocus)].slice(0, 3).forEach((s) => errs.push("no visible keyboard focus: " + s));
     }
+    // form field borders are what shows where a field is, so they need 3:1 against the page (WCAG 1.4.11)
+    const weak = await page.evaluate(() => {
+      const rgb = (s) => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+      const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+      const bgOf = (e) => { for (let n = e.parentElement; n; n = n.parentElement) { const m = getComputedStyle(n).backgroundColor; if (m && !/rgba\(.*, 0\)|transparent/.test(m)) return rgb(m); } return [255, 255, 255]; };
+      return [...document.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea")].filter((e) => e.getClientRects().length).map((e) => {
+        const a = lum(rgb(getComputedStyle(e).borderTopColor)), b = lum(bgOf(e));
+        return { n: e.id || e.tagName, r: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+      }).filter((x) => x.r < 3).map((x) => x.n + " " + x.r.toFixed(2) + ":1");
+    });
+    weak.forEach((w) => errs.push("form field border under 3:1: " + w));
     // reflow (WCAG 1.4.10) and text spacing (1.4.12): at 320px wide, with the spacing the criterion names, the page must not scroll sideways
     await page.setViewport({ width: 320, height: 800 });
     await page.addStyleTag({ content: "*{line-height:1.5 !important;letter-spacing:.12em !important;word-spacing:.16em !important}" });

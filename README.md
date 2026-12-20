@@ -64,7 +64,7 @@ JavaScript tests (Node 20 or newer; the `*.test.js` pattern matters, because Nod
 node --test tests/site/*.test.js
 ```
 
-Browser checks (console errors, failed requests, internal links, page metadata and an axe accessibility scan across the site). They use your installed Chrome plus two dev-only npm packages:
+Browser checks (console errors, failed requests, internal links, page metadata and an axe accessibility scan across the site). They need Node 22.12 or newer, your installed Chrome, and two dev-only npm packages:
 
 ```bash
 npm ci

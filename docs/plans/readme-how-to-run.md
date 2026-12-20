@@ -71,9 +71,9 @@ Each phase is small enough to finish in one sitting and leaves the README valid.
 - **Done when:** every command ran unmodified and the curl calls returned 200, and the audit list is either empty or fully listed in this file.
 
 ### Phase 5: Local CI and reviews, then PR - covers R10, R11
-- [ ] Run everything CI runs locally: `python3 check_repo_files.py`, `python3 -m pytest -q`, `node --test tests/site/*.test.js`, the `--from-raw` rebuild with `git status --porcelain -- data` empty, `git diff main...HEAD --stat` limited to the two docs files, and `npm ci && node tests/site/browser_check.js` if the browser check passes on this machine (otherwise say it was not run).
-- [ ] Self-review `git diff main...HEAD`; fix what I find.
-- [ ] Independent review: a fresh general-purpose subagent given only the branch, base `main`, and the plan path; told to grade each R1-R11 as met, partly met or missing, check every README command against the code, run the tests and report only. Fix valid findings, re-run local checks, and re-review if the fix was substantial.
+- [x] Run everything CI runs locally: `python3 check_repo_files.py`, `python3 -m pytest -q`, `node --test tests/site/*.test.js`, the `--from-raw` rebuild with `git status --porcelain -- data` empty, `git diff main...HEAD --stat` limited to the two docs files, and `npm ci && node tests/site/browser_check.js` if the browser check passes on this machine (otherwise say it was not run).
+- [x] Self-review `git diff main...HEAD`; fix what I find.
+- [x] Independent review: a fresh general-purpose subagent given only the branch, base `main`, and the plan path; told to grade each R1-R11 as met, partly met or missing, check every README command against the code, run the tests and report only. Fix valid findings, re-run local checks, and re-review if the fix was substantial.
 - [ ] Only then push the branch and open the PR from the template (links this plan, review results, known gaps). Do not merge; you say when.
 - **Done when:** both reviews are finished and fixed, local checks are green, and only after that is there a pushed branch or PR. CI then runs once.
 
@@ -129,3 +129,14 @@ Paragraphs over 5 lines or 80 words, whole README: only the Project Structure fi
 ## Clean-checkout run (Phase 4)
 
 Fresh `git clone --branch docs/readme-how-to-run` into the scratchpad, `python3 -m venv .venv`, `pip install -r requirements.txt` (ok), `python3 pipeline.py --season 2026 --from-raw` printed exactly the four lines shown in the README and left `git status --porcelain -- data` empty, `python3 -m http.server 8765` served `index.html`, `players.html` and `data/Metrics/AllPlayersMetrics.csv` with HTTP 200, and `python3 -m pytest` gave 112 passed. A live download (no `--from-raw`) was not run; its output lines come from the code.
+
+## Review results (Phase 5)
+
+Self-review of `git diff main...HEAD`: no defects found. Browser check not run (Node 20.16 here, needs 22.12+).
+
+Independent review (fresh subagent, branch + base + plan path only): R1-R10 met, R11 in progress at the time, no high or medium findings, five low:
+1. `--min-minutes 100` example overwrites committed `data/` with no warning. **Fixed:** note with `git restore data`.
+2. `--min-minutes` row lost "applies to every metrics file including AllPlayersMetrics.csv". **Fixed.**
+3. Changed-files list omitted `CurrentSeasonTeams/` and that `data/.cache` is git-ignored. **Fixed.**
+4. `pipeline.py` docstring and `--help` still say `python`, README says `python3`. **Not fixed: code is out of scope for this docs-only branch.** Listed as a known gap.
+5. New heading has no emoji. **Kept:** deliberate, gives a reliable anchor.

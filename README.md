@@ -135,8 +135,11 @@ Other options, added to the same command:
 |---|---|---|
 | `--season YEAR [YEAR ...]` | Build specific seasons instead (1997 up to this year) | `python3 pipeline.py --season 2025 2026` |
 | `--from-raw` | No network: rebuild from the files already in `data/Raw` | `python3 pipeline.py --season 2026 --from-raw` |
-| `--min-minutes N` | Drop players with fewer than N total minutes (default 0 keeps everyone) | `python3 pipeline.py --season 2026 --min-minutes 100` |
+| `--min-minutes N` | Drop players with fewer than N total minutes from every ratings file, including `AllPlayersMetrics.csv` (default 0 keeps everyone) | `python3 pipeline.py --season 2026 --min-minutes 100` |
 | `--refresh` | Ignore the page cache and download again | `python3 pipeline.py --refresh` |
+
+These commands write into the committed `data/` folder. If you only wanted to try one (especially
+`--min-minutes`, which writes a filtered dataset), undo it with `git restore data`.
 
 Two more are rarely needed: `--cache-ttl MINUTES` (how long a cached page is reused, default 30) and
 `--delay SECONDS` (pause between seasons when downloading, default 4).
@@ -157,7 +160,10 @@ changed:
 
 - `data/Raw/{year}Data.csv`: the new scrape (download runs only)
 - `data/Cleaned/` and `data/Metrics/`: the cleaned and rated files for that season, and `AllPlayersMetrics.csv`
+- `data/Metrics/CurrentSeasonTeams/`: one file per team for the newest season (see below)
 - `data/Metrics/last_updated.txt`: the refresh time (download runs only)
+
+The page cache in `data/.cache` is ignored by git, so it never shows up there.
 
 A `--from-raw` rebuild of seasons already in the repo changes nothing; that is how the checks on
 each pull request confirm that the code and the data still agree. For what each file holds and

@@ -7,6 +7,7 @@ import pytest
 
 import check_repo_files
 import pipeline
+import write
 from check_repo_files import find_problems
 
 REPO = Path(__file__).resolve().parent.parent
@@ -103,10 +104,10 @@ def test_pipeline_outputs_are_all_allowed(tmp_path, monkeypatch):
     data = tmp_path / "data"
     for name in ("Raw", "Cleaned", "Metrics"):
         (data / name).mkdir(parents=True)
-    monkeypatch.setattr(pipeline, "RAW_DIR", data / "Raw")
-    monkeypatch.setattr(pipeline, "CLEAN_DIR", data / "Cleaned")
-    monkeypatch.setattr(pipeline, "METRICS_DIR", data / "Metrics")
-    monkeypatch.setattr(pipeline, "TEAMS_DIR", data / "Metrics" / "CurrentSeasonTeams")
+    monkeypatch.setattr(write, "RAW_DIR", data / "Raw")
+    monkeypatch.setattr(write, "CLEAN_DIR", data / "Cleaned")
+    monkeypatch.setattr(write, "METRICS_DIR", data / "Metrics")
+    monkeypatch.setattr(write, "TEAMS_DIR", data / "Metrics" / "CurrentSeasonTeams")
     for year in (2025, 2026):
         shutil.copy(REPO / f"data/Raw/{year}Data.csv", data / "Raw")
     assert pipeline.main(["--season", "2025", "2026", "--from-raw"]) == 0

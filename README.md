@@ -43,7 +43,11 @@ sends them to the matching new page.
                    Every ratings file has G (games) and MP (minutes) next to the ratings
 
 metrics.py       → The four metric formulas (single source of truth)
-pipeline.py      → Scrape → clean → metrics → team splits → combined file
+pipeline.py      → Runs the steps below in order (the command you run); holds no rules itself
+fetch.py         → Download a season's page from Basketball-Reference (the only network code)
+clean.py         → Raw scrape → one row per player, and one row per player per team
+seasons.py       → Which season is "current" (the calendar rules)
+write.py         → Every file written under data/, the current-season team files, and the combined file
 tests/           → Python tests for the formulas and cleaning; tests/site/ has JavaScript tests
 requirements.txt
 

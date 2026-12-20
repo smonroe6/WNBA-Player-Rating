@@ -6,7 +6,11 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+import clean
+import fetch
 import pipeline
+import write
+import seasons
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -16,7 +20,7 @@ REPO = Path(__file__).resolve().parent.parent
     ((2027, 5, 1), 2027), ((2027, 7, 4), 2027), ((2027, 12, 31), 2027),
 ])
 def test_default_season_follows_the_calendar(day, expected):
-    assert pipeline.default_season(dt.date(*day)) == expected
+    assert seasons.default_season(dt.date(*day)) == expected
 
 
 @pytest.fixture
@@ -24,16 +28,16 @@ def sandbox(tmp_path, monkeypatch):
     for name in ("Raw", "Cleaned", "Metrics"):
         (tmp_path / name).mkdir()
     (tmp_path / "Metrics" / "CurrentSeasonTeams").mkdir()
-    monkeypatch.setattr(pipeline, "RAW_DIR", tmp_path / "Raw")
-    monkeypatch.setattr(pipeline, "CLEAN_DIR", tmp_path / "Cleaned")
-    monkeypatch.setattr(pipeline, "METRICS_DIR", tmp_path / "Metrics")
-    monkeypatch.setattr(pipeline, "TEAMS_DIR", tmp_path / "Metrics" / "CurrentSeasonTeams")
+    monkeypatch.setattr(write, "RAW_DIR", tmp_path / "Raw")
+    monkeypatch.setattr(write, "CLEAN_DIR", tmp_path / "Cleaned")
+    monkeypatch.setattr(write, "METRICS_DIR", tmp_path / "Metrics")
+    monkeypatch.setattr(write, "TEAMS_DIR", tmp_path / "Metrics" / "CurrentSeasonTeams")
     shutil.copy(REPO / "data/Raw/2026Data.csv", tmp_path / "Raw")
     return tmp_path
 
 
 def pretend_today(monkeypatch, y, m, d):
-    monkeypatch.setattr(pipeline, "_today", lambda: dt.date(y, m, d))
+    monkeypatch.setattr(seasons, "_today", lambda: dt.date(y, m, d))
 
 
 def test_january_refreshes_last_season_instead_of_failing(sandbox, monkeypatch):
@@ -65,8 +69,8 @@ def test_empty_new_season_page_leaves_no_raw_file(sandbox, monkeypatch):
     pretend_today(monkeypatch, 2027, 5, 5)
     full = pd.read_csv(sandbox / "Raw" / "2026Data.csv")
     pages = {2027: full.iloc[0:0], 2026: full}          # new page: headers only
-    monkeypatch.setattr(pipeline, "fetch_html", lambda season, *a, **k: season)
-    monkeypatch.setattr(pipeline, "parse_raw", lambda season: pages[season].copy())
+    monkeypatch.setattr(fetch, "fetch_html", lambda season, *a, **k: season)
+    monkeypatch.setattr(fetch, "parse_raw", lambda season: pages[season].copy())
     assert pipeline.main([]) == 0
     assert not (sandbox / "Raw" / "2027Data.csv").exists()   # nothing for git to commit
     assert (sandbox / "Metrics" / "2026Metrics.csv").exists()
@@ -78,4 +82,4 @@ def test_layout_change_is_not_mistaken_for_an_unstarted_season(sandbox, monkeypa
     raw.to_csv(sandbox / "Raw" / "2027Data.csv", index=False)
     with pytest.raises(ValueError) as err:
         pipeline.main(["--from-raw"])
-    assert not isinstance(err.value, pipeline.SeasonNotStarted)
+    assert not isinstance(err.value, clean.SeasonNotStarted)

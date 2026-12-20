@@ -4,7 +4,9 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+import clean
 import pipeline
+import write
 from metrics import add_metrics
 
 REPO = Path(__file__).resolve().parent.parent
@@ -20,8 +22,8 @@ def raw(season):
 
 @pytest.mark.parametrize("season", SEASONS)
 def test_team_rows_add_up_to_tot_for_every_traded_player(season):
-    rows = pipeline.clean_team_rows(raw(season))
-    tot = pipeline.clean(raw(season))
+    rows = clean.clean_team_rows(raw(season))
+    tot = clean.clean(raw(season))
     tot = tot[tot["Team"] == "TOT"].set_index("Player")
     assert len(tot) > 0
     assert "TOT" not in set(rows["Team"])
@@ -33,8 +35,8 @@ def test_team_rows_add_up_to_tot_for_every_traded_player(season):
 
 @pytest.mark.parametrize("season", SEASONS)
 def test_single_team_players_are_unchanged_and_not_partial(season):
-    rows = pipeline.clean_team_rows(raw(season))
-    whole = pipeline.clean(raw(season))
+    rows = clean.clean_team_rows(raw(season))
+    whole = clean.clean(raw(season))
     singles = whole[whole["Team"] != "TOT"].set_index("Player")
     mine = rows[~rows["Player"].isin(rows.loc[rows["Partial"] == 1, "Player"])].set_index("Player")
     assert set(mine.index) == set(singles.index)
@@ -43,7 +45,7 @@ def test_single_team_players_are_unchanged_and_not_partial(season):
 
 
 def test_bonner_is_on_phoenix_with_her_phoenix_stats():
-    rows = pipeline.clean_team_rows(raw(2026))
+    rows = clean.clean_team_rows(raw(2026))
     b = rows[rows["Player"] == "DeWanna Bonner"].set_index("Team")
     assert set(b.index) == {"PHO", "ATL"}
     assert (b.loc["PHO", "G"], b.loc["PHO", "MP"]) == (37, 1021)
@@ -56,10 +58,10 @@ def sandbox(tmp_path, monkeypatch):
     for name in ("Raw", "Cleaned", "Metrics"):
         (tmp_path / name).mkdir()
     (tmp_path / "Metrics" / "CurrentSeasonTeams").mkdir()
-    monkeypatch.setattr(pipeline, "RAW_DIR", tmp_path / "Raw")
-    monkeypatch.setattr(pipeline, "CLEAN_DIR", tmp_path / "Cleaned")
-    monkeypatch.setattr(pipeline, "METRICS_DIR", tmp_path / "Metrics")
-    monkeypatch.setattr(pipeline, "TEAMS_DIR", tmp_path / "Metrics" / "CurrentSeasonTeams")
+    monkeypatch.setattr(write, "RAW_DIR", tmp_path / "Raw")
+    monkeypatch.setattr(write, "CLEAN_DIR", tmp_path / "Cleaned")
+    monkeypatch.setattr(write, "METRICS_DIR", tmp_path / "Metrics")
+    monkeypatch.setattr(write, "TEAMS_DIR", tmp_path / "Metrics" / "CurrentSeasonTeams")
     (tmp_path / "Raw" / "2026Data.csv").write_bytes((REPO / "data/Raw/2026Data.csv").read_bytes())
     return tmp_path
 

@@ -1,0 +1,80 @@
+"""Turn a raw Basketball-Reference scrape into tidy per-player tables.
+
+Pure DataFrame in, DataFrame out: no network and no file paths.
+"""
+from __future__ import annotations
+
+import pandas as pd
+
+TEXT_COLS = ["Player", "Team", "Pos"]
+EXPECTED_RAW = ["Player", "Team", "Pos", "G", "MP", "GS", "FG", "FGA", "FT", "FTA",
+                "ORB", "TRB", "AST", "STL", "BLK", "TOV", "PF", "PTS"]
+
+
+class SeasonNotStarted(ValueError):
+    """The season's page exists but has no player rows yet."""
+
+
+CORE_STATS = ["G", "MP", "FG", "FGA", "FT", "FTA", "ORB", "TRB", "AST", "STL", "BLK",
+              "TOV", "PF", "PTS"]
+
+
+def _prepare(raw: pd.DataFrame) -> pd.DataFrame:
+    """Check the layout, drop repeated header rows, blanks and exact duplicates."""
+    missing = [c for c in EXPECTED_RAW if c not in raw.columns]
+    if missing:
+        raise ValueError(f"Raw table is missing columns {missing}; page layout changed?")
+    df = raw[raw["Player"] != "Player"]          # repeated header rows
+    return df.dropna(subset=["Player"]).drop_duplicates()
+
+
+def _finish(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop duplicate G/MP columns, make stats numeric, add DRB before TRB."""
+    # Basketball-Reference repeats G and MP as "G.1"/"MP.1"; drop if present.
+    df = df.drop(columns=[c for c in ("G.1", "MP.1") if c in df.columns])
+    numeric = [c for c in df.columns if c not in TEXT_COLS]
+    df[numeric] = df[numeric].apply(pd.to_numeric, errors="coerce")
+
+    bad = df[df[CORE_STATS].isna().any(axis=1)]
+    if len(bad):
+        print(f"  WARNING: dropping {len(bad)} rows with non-numeric core stats: "
+              f"{bad['Player'].tolist()[:5]}")
+        df = df.drop(bad.index).reset_index(drop=True)
+    if df.empty:
+        raise SeasonNotStarted("No player rows left after cleaning (season not started?)")
+
+    df["DRB"] = df["TRB"] - df["ORB"]
+    cols = df.columns.tolist()
+    cols.remove("DRB")
+    cols.insert(cols.index("TRB"), "DRB")
+    return df[cols]
+
+
+def clean(raw: pd.DataFrame) -> pd.DataFrame:
+    """Raw scrape -> one row per player (TOT row when traded), numeric, DRB added."""
+    df = _prepare(raw)
+    tot_players = df.loc[df["Team"] == "TOT", "Player"]
+    df = pd.concat([
+        df[df["Team"] == "TOT"],
+        df[~df["Player"].isin(tot_players) & (df["Team"] != "TOT")],
+    ], ignore_index=True)
+
+    df = _finish(df)
+    dup = df["Player"][df["Player"].duplicated()].unique()
+    if len(dup):
+        print(f"  WARNING: duplicate player names after cleaning: {list(dup)}")
+    return df
+
+
+def clean_team_rows(raw: pd.DataFrame) -> pd.DataFrame:
+    """Raw scrape -> one row per player *per team*, never the combined TOT row.
+
+    Traded players get one row for each team they played for, holding only the
+    stats earned there. ``Partial`` is 1 for those players (a partial season with
+    that team) and 0 for everyone else, whose single row is the whole season.
+    """
+    df = _prepare(raw)
+    traded = set(df.loc[df["Team"] == "TOT", "Player"])
+    df = df[df["Team"] != "TOT"].copy()
+    df["Partial"] = df["Player"].isin(traded).astype(int)
+    return _finish(df.reset_index(drop=True))

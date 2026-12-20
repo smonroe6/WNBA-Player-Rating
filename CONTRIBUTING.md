@@ -7,7 +7,7 @@ By taking part you agree to follow the [code of conduct](CODE_OF_CONDUCT.md).
 ## Ways to help
 
 - **Wrong or missing data.** A player on the wrong team, a rating that looks off, a season that won't load. Open an issue with the "Data problem" form and say which player and season.
-- **Site bugs and rough edges.** Broken links, layout problems on a phone, anything that is hard to read or hard to use with a keyboard or screen reader.
+- **Site bugs and rough edges.** Broken links, layout problems on a phone, anything that is hard to read or hard to use with a keyboard or screen reader. Use the "Accessibility problem" form for the last kind.
 - **Docs.** If a step in the README didn't work for you, that is a bug. Tell me, or fix it.
 - **Ideas.** Open an issue first for anything big, like a new metric or a new page. It saves you from building something I'd have to turn down.
 
@@ -52,6 +52,8 @@ node tests/site/browser_check.js
 ```
 
 The browser check looks for Chrome in its macOS location. On Linux or Windows, add `--chrome "/path/to/chrome"`.
+
+The browser check also covers accessibility: it fails on missing keyboard focus rings, click targets under 24 pixels, faint form field borders, and pages that scroll sideways at 320 pixels wide. If you change the look of the site, try it with the keyboard and at 200% zoom too. [docs/accessibility-testing.md](docs/accessibility-testing.md) has a short screen reader script.
 
 CI also rebuilds 2023 to 2026 from the raw files and fails if anything in `data/` changes. If your change to the pipeline is meant to change the numbers, commit the regenerated files with it.
 

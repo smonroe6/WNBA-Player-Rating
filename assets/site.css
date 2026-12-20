@@ -5,13 +5,13 @@
 :root{
   --ink:#0a4f58; --ink-2:#0e6370; --chalk:#f1f7f7; --surface:#fff; --line:#d9e5e6; --muted:#4f5f6b;
   --teal:#007983; --teal-d:#005a63; --teal-l:#d3f0f0; --highlight:#cbb8ff; --chip:#2e1a63;
-  --bar:#57d3cf; --bar-bg:#14707a; --link-d:#9ff0ec; --mute-d:#b9e3e5; --focus:#005a63;
+  --field:#6b7f86; --bar:#57d3cf; --bar-bg:#14707a; --link-d:#9ff0ec; --mute-d:#b9e3e5; --focus:#005a63;
   --r-sm:4px; --r-md:10px;
   --display:"Archivo",system-ui,sans-serif; --body:"Public Sans",system-ui,sans-serif;
 }
 *{box-sizing:border-box} 
 body{margin:0;font:400 1rem/1.6 var(--body);color:var(--ink);background:var(--chalk);font-variant-numeric:tabular-nums}
-a{color:var(--teal-d)} a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+a{color:var(--teal-d)} a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .top :focus-visible,.hero :focus-visible,.pagehead :focus-visible,footer :focus-visible,.board :focus-visible{outline-color:var(--highlight)}
 .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
 h1,h2,h3{font-family:var(--display);line-height:1.05;margin:0}
@@ -20,7 +20,7 @@ h1,h2,h3{font-family:var(--display);line-height:1.05;margin:0}
 .top .wrap{display:flex;align-items:center;flex-wrap:wrap;gap:4px 28px;min-height:60px;padding-top:4px;padding-bottom:4px}
 .brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:800 1.25rem/1 var(--display);font-stretch:75%;letter-spacing:.02em}
 .brand svg{width:26px;height:26px}
-.top nav{display:flex;gap:4px;margin-left:auto}
+.top nav{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto;max-width:100%}
 .top nav a{color:var(--mute-d);text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:var(--r-sm);font-weight:500;font-size:1rem}
 .top nav a:hover,.top nav a[aria-current]{color:#fff;background:var(--ink-2)}
 .top nav a[aria-current]{box-shadow:inset 0 -3px 0 var(--highlight)}
@@ -76,10 +76,11 @@ footer a{color:var(--link-d)} footer p{margin:0 0 6px;max-width:60ch}
 /* table page */
 .pagehead{background:var(--ink);color:#fff;padding:34px 0 28px}
 .pagehead h1{font-size:clamp(2rem,4.6vw,3.2rem);font-stretch:72%;font-weight:850}
+.pagehead .wrap>*{min-width:0} .pagehead h1,.pagehead p{overflow-wrap:anywhere}
 .pagehead p{color:var(--mute-d);margin:8px 0 0}
 .controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:26px 0 16px}
 .field{display:flex;flex-direction:column;gap:4px;font-size:.875rem;font-weight:600;color:var(--muted)}
-.field input,.field select{font:500 .95rem var(--body);padding:9px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:#fff;color:var(--ink);min-width:170px}
+.field input,.field select{font:500 .95rem var(--body);padding:9px 12px;border:1px solid var(--field);border-radius:var(--r-sm);background:#fff;color:var(--ink);min-width:170px}
 .field.grow{flex:1 1 220px} .field.grow input{width:100%}
 .tablewrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);overflow:auto}
 table{border-collapse:collapse;width:100%;min-width:760px}
@@ -130,6 +131,8 @@ td a{color:var(--teal-d);font-weight:600;text-decoration:none} td a:hover{text-d
 .chip{display:inline-flex;align-items:center}
 .seg button{display:inline-flex;align-items:center;min-height:40px;padding:0 14px}
 .team{min-height:56px}
+/* The segmented buttons sit on the dark bar, and all:unset above removed their focus ring */
+.seg button:focus-visible{outline:3px solid var(--highlight);outline-offset:0}
 /* Keyboard focus inside scroll containers must not be clipped */
 .tablewrap :focus-visible{outline-offset:-3px}
 .tablewrap:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
@@ -137,6 +140,8 @@ td a{color:var(--teal-d);font-weight:600;text-decoration:none} td a:hover{text-d
 thead th{cursor:default}
 thead th button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 2px;font:inherit;color:inherit}
 thead th button:focus-visible{outline:3px solid var(--focus);outline-offset:0}
+/* The narrow "#" column header is still a 24px target (WCAG 2.5.8) */
+thead th button{min-width:24px}
 /* Links inside table cells need more than color to look like links */
 td.pl a,td a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:rgba(0,90,99,.45)}
 td a:hover{text-decoration-thickness:2px}

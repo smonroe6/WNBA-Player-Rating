@@ -127,6 +127,7 @@
       '<div><p><a href="https://github.com/smonroe6/WNBA-Player-Rating">GitHub</a></p>' +
       '<p><a href="https://github.com/smonroe6/WNBA-Player-Rating/tree/main/data">Data files</a></p>' +
       '<p><a href="https://github.com/smonroe6/WNBA-Player-Rating/blob/main/LICENSE">MIT license</a></p>' +
+      '<p><a href="https://github.com/smonroe6/WNBA-Player-Rating#accessibility">Accessibility</a></p>' +
       '<p id="site-updated"></p></div></div></footer>';
   }
 

@@ -1,0 +1,94 @@
+name: PR checks
+
+# Runs on every pull request to main. Read-only: it never pushes, never uses
+# secrets, and never contacts Basketball-Reference (the rebuild uses --from-raw).
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python tests and data rebuild
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: pytest
+        run: python -m pytest -q
+
+      # The proxy points at a closed port, so any request that tried to reach
+      # the internet would fail loudly instead of quietly succeeding.
+      - name: Rebuild 2023-2026 from the stored raw files
+        env:
+          HTTP_PROXY: http://127.0.0.1:9
+          HTTPS_PROXY: http://127.0.0.1:9
+          NO_PROXY: ""
+        run: python pipeline.py --season 2023 2024 2025 2026 --from-raw
+
+      - name: Fail if the rebuild changed anything in data/
+        run: |
+          if [ -n "$(git status --porcelain -- data)" ]; then
+            echo "::error::Rebuilding from data/Raw changed files in data/. Commit the regenerated data or fix the code."
+            git status --short -- data
+            git diff --stat -- data
+            exit 1
+          fi
+          echo "data/ is unchanged by the rebuild"
+
+  javascript:
+    name: JavaScript tests (Node 22)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: node --test tests/site/*.test.js
+
+  browser:
+    name: Browser checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - name: Run browser_check.js with the runner's Chrome
+        run: |
+          CHROME="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || true)"
+          if [ -z "$CHROME" ]; then
+            echo "::error::No Chrome found on this runner"
+            exit 1
+          fi
+          "$CHROME" --version
+          node tests/site/browser_check.js --chrome "$CHROME"

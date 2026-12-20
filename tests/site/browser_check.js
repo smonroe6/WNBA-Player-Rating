@@ -89,15 +89,15 @@ const SEED = [
         .map((x) => x.e.tagName.toLowerCase() + (x.e.className ? "." + x.e.className : "") + " " + Math.round(x.r.width) + "x" + Math.round(x.r.height)));
       [...new Set(small)].slice(0, 3).forEach((s) => errs.push("click target under 24px: " + s));
       const noFocus = [];
-      for (let i = 0; i < 80; i++) {
+      for (let i = 0; i < 80; i++) { // the first 80 stops are enough to reach every kind of control on a page
         await page.keyboard.press("Tab");
         const s = await page.evaluate(() => {
           const e = document.activeElement;
           if (!e || e === document.body) return null;
           const c = getComputedStyle(e);
+          // only a real outline counts: a decorative box-shadow was already there before the element got focus
           const outline = c.outlineStyle !== "none" && parseFloat(c.outlineWidth) >= 2;
-          const shadow = c.boxShadow !== "none";
-          return outline || shadow ? "" : e.tagName.toLowerCase() + (e.className ? "." + e.className : "") + " " + (e.textContent || "").trim().slice(0, 20);
+          return outline ? "" : e.tagName.toLowerCase() + (e.className ? "." + e.className : "") + " " + (e.textContent || "").trim().slice(0, 20);
         });
         if (s) noFocus.push(s);
       }

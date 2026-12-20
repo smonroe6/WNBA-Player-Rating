@@ -10,13 +10,14 @@ Writes, for each season:
     data/Raw/{Y}Data.csv                      unmodified scrape
     data/Cleaned/{Y}Data.csv                  one row per player, DRB added
     data/Metrics/{Y}Metrics.csv               metrics without team
-    data/Metrics/CurrentSeasonTeams/{Y}Metrics.csv and {TEAM}.csv   (latest season only)
+    data/Metrics/CurrentSeasonTeams/{Y}Metrics.csv and {TEAM}.csv   (highest known season only; stale files pruned)
 and data/Metrics/AllPlayersMetrics.csv combining every season found on disk.
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import re
 import sys
 import time
 from io import StringIO
@@ -149,19 +150,65 @@ def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: flo
     return scored
 
 
-def write_outputs(season: int, scored: pd.DataFrame, is_latest: bool) -> None:
+FIRST_SEASON = 1997          # first WNBA season
+MIN_TEAM_FRACTION = 0.8      # prune only if the new team set is at least this complete
+
+
+def known_seasons(requested) -> set:
+    """Seasons already in data/Metrics plus the ones being built now.
+
+    Nothing later than the current calendar year counts, so a stray file or a
+    typo cannot become the "current" season.
+    """
+    this_year = dt.date.today().year
+    on_disk = {int(p.name[:4]) for p in METRICS_DIR.glob("[0-9][0-9][0-9][0-9]Metrics.csv")}
+    return {s for s in on_disk | set(requested) if s <= this_year}
+
+
+def prune_team_files(keep: set) -> None:
+    """Drop team files from earlier seasons or teams that no longer exist.
+
+    Only touches names this pipeline creates ({TEAM}.csv, {year}Metrics.csv);
+    anything else in the folder is left alone. Skipped, with a warning, when the
+    new season has far fewer teams than the folder holds (a partial scrape must
+    not delete the other teams' files).
+    """
+    def generated(path):
+        return re.fullmatch(r"[A-Z]{3}\.csv|\d{4}Metrics\.csv", path.name)
+
+    existing = [p for p in TEAMS_DIR.glob("*.csv") if generated(p)]
+    team_files = [p for p in existing if re.fullmatch(r"[A-Z]{3}\.csv", p.name)]
+    new_teams = [n for n in keep if re.fullmatch(r"[A-Z]{3}\.csv", n)]
+    if team_files and len(new_teams) < MIN_TEAM_FRACTION * len(team_files):
+        print(f"  WARNING: only {len(new_teams)} teams vs {len(team_files)} on disk; "
+              "looks like a partial scrape, so stale team files were NOT pruned")
+        return
+    for path in existing:
+        if path.name not in keep:
+            path.unlink()
+            print(f"  removed stale {path.name}")
+
+
+def write_outputs(season: int, scored: pd.DataFrame, is_current: bool):
+    """Write a season's files. Returns the CurrentSeasonTeams names written, or None."""
     teamless = scored.drop(columns=["Team"]).round(3)
     teamless.to_csv(METRICS_DIR / f"{season}Metrics.csv", **CSV_KW)
-    if not is_latest:
-        return
+    if not is_current:
+        return None
     scored.to_csv(TEAMS_DIR / f"{season}Metrics.csv", **CSV_KW)
+    written = {f"{season}Metrics.csv"}
     for team, group in scored.round(3).groupby("Team"):
         group.drop(columns=["Team"]).to_csv(TEAMS_DIR / f"{team}.csv", **CSV_KW)
+        written.add(f"{team}.csv")
+    return written
 
 
 def write_combined() -> None:
     frames = []
+    this_year = dt.date.today().year
     for path in sorted(METRICS_DIR.glob("[0-9][0-9][0-9][0-9]Metrics.csv")):
+        if int(path.name[:4]) > this_year:      # stray or mistyped file
+            continue
         frames.append(pd.read_csv(path).assign(Season=int(path.name[:4])))
     combined = pd.concat(frames)
     combined[["Player", "Season", "Pos", *METRIC_COLUMNS]].to_csv(
@@ -185,19 +232,31 @@ def main(argv=None) -> int:
     p.add_argument("--delay", type=float, default=4,
                    help="seconds to wait between requests (default 4)")
     args = p.parse_args(argv)
+    this_year = dt.date.today().year
+    bad = [y for y in args.season if not FIRST_SEASON <= y <= this_year]
+    if bad:
+        p.error(f"season(s) {bad} out of range {FIRST_SEASON}-{this_year}")
 
     for d in (RAW_DIR, CLEAN_DIR, METRICS_DIR, TEAMS_DIR):
         d.mkdir(parents=True, exist_ok=True)
 
     seasons = sorted(set(args.season))
-    latest = max(seasons)
+    # CurrentSeasonTeams only ever holds the highest season the data knows about,
+    # so rebuilding an older year on its own cannot overwrite it.
+    current = max(known_seasons(seasons))
+    current_files = None
     for i, season in enumerate(seasons):
         if i and not args.from_raw:
             time.sleep(args.delay)
         scored = build_season(season, args.min_minutes, args.from_raw,
                               args.cache_ttl, args.refresh)
-        write_outputs(season, scored, is_latest=(season == latest))
+        written = write_outputs(season, scored, is_current=(season == current))
+        if written is not None:
+            current_files = written
     write_combined()
+    # Prune last: if anything above failed, nothing has been deleted.
+    if current_files is not None:
+        prune_team_files(current_files)
     if not args.from_raw:
         (METRICS_DIR / "last_updated.txt").write_text(
             dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") + "\n")

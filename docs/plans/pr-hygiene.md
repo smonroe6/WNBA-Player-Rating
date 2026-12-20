@@ -66,8 +66,8 @@
 
 ### Phase 3: PR template (R1, R2)
 
-- [ ] Create `.github/pull_request_template.md` with sections: What and why; Plan link; checklist of the five items from R1 (each with a short "n/a because" hint), with the independent-review line worded "done and findings fixed *before* opening this PR"; How it was tested.
-- [ ] Check the file is valid Markdown with GitHub task-list syntax (`- [ ]`) and fits roughly one screen.
+- [x] Create `.github/pull_request_template.md` with sections: What and why; Plan link; checklist of the five items from R1 (each with a short "n/a because" hint), with the independent-review line worded "done and findings fixed *before* opening this PR"; How it was tested.
+- [x] Check the file is valid Markdown with GitHub task-list syntax (`- [x]`) and fits roughly one screen.
 - **Done when:** the file is committed on the branch; the real "shows on a new PR" check happens in Phase 6 (note: `gh pr create --body` replaces the template, so the PR body will paste the checklist in by hand).
 
 ### Phase 4: repo settings and labels (R9, R10, R11)

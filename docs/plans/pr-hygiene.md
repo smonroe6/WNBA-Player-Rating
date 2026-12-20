@@ -58,10 +58,10 @@
 
 ### Phase 2: pipeline-drift test and CI step (R4, R7, R3)
 
-- [ ] Add `test_pipeline_outputs_are_all_allowed` to `tests/test_repo_files.py`: copy `data/Raw` into a tmp sandbox (same monkeypatch approach as `tests/test_default_season.py`), run `pipeline.main(["--season", "2025", "2026", "--from-raw"])`, list every file written, assert `find_problems` is empty for them under a `data/` prefix.
-- [ ] Add step "Fail on junk or unexpected files" to the `python` job in `.github/workflows/pr-checks.yml`: `run: python check_repo_files.py` (stdlib only; place it before pytest so it fails fast).
-- [ ] Add `Thumbs.db` and `._*` to `.gitignore`.
-- [ ] Prove it bites (R3, R4, R5): in a throwaway copy via `git stash`-free method: `git worktree add` a temp worktree, `git add -f` a `.DS_Store` and a `data/Metrics/stray.csv`, run `python check_repo_files.py`, confirm exit 1 and both paths listed; remove the worktree.
+- [x] Add `test_pipeline_outputs_are_all_allowed` to `tests/test_repo_files.py`: copy `data/Raw` into a tmp sandbox (same monkeypatch approach as `tests/test_default_season.py`), run `pipeline.main(["--season", "2025", "2026", "--from-raw"])`, list every file written, assert `find_problems` is empty for them under a `data/` prefix.
+- [x] Add step "Fail on junk or unexpected files" to the `python` job in `.github/workflows/pr-checks.yml`: `run: python check_repo_files.py` (stdlib only; place it before pytest so it fails fast).
+- [x] Add `Thumbs.db` and `._*` to `.gitignore`.
+- [x] Prove it bites (R3, R4, R5): in a throwaway copy via `git stash`-free method: `git worktree add` a temp worktree, `git add -f` a `.DS_Store` and a `data/Metrics/stray.csv`, run `python check_repo_files.py`, confirm exit 1 and both paths listed; remove the worktree.
 - **Done when:** full `python -m pytest -q` passes and the planted-file run fails as described.
 
 ### Phase 3: PR template (R1, R2)

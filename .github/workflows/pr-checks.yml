@@ -28,6 +28,9 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      - name: Fail on junk or unexpected files
+        run: python check_repo_files.py
+
       - run: pip install -r requirements.txt
 
       - name: pytest

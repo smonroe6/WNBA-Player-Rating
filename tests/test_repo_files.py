@@ -1,10 +1,12 @@
 """Issue #22: tracked junk files and files the pipeline does not produce must be caught."""
+import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 
 import check_repo_files
+import pipeline
 from check_repo_files import find_problems
 
 REPO = Path(__file__).resolve().parent.parent
@@ -74,3 +76,20 @@ def test_main_exits_nonzero_on_problems(monkeypatch, capsys):
 def test_main_exits_zero_when_clean(monkeypatch):
     monkeypatch.setattr(check_repo_files, "tracked_files", lambda: CLEAN)
     assert check_repo_files.main() == 0
+
+
+def test_pipeline_outputs_are_all_allowed(tmp_path, monkeypatch):
+    """If pipeline.py starts writing a new kind of file, this fails until ALLOWED_DATA lists it."""
+    data = tmp_path / "data"
+    for name in ("Raw", "Cleaned", "Metrics"):
+        (data / name).mkdir(parents=True)
+    monkeypatch.setattr(pipeline, "RAW_DIR", data / "Raw")
+    monkeypatch.setattr(pipeline, "CLEAN_DIR", data / "Cleaned")
+    monkeypatch.setattr(pipeline, "METRICS_DIR", data / "Metrics")
+    monkeypatch.setattr(pipeline, "TEAMS_DIR", data / "Metrics" / "CurrentSeasonTeams")
+    for year in (2025, 2026):
+        shutil.copy(REPO / f"data/Raw/{year}Data.csv", data / "Raw")
+    assert pipeline.main(["--season", "2025", "2026", "--from-raw"]) == 0
+    written = sorted(p.relative_to(tmp_path).as_posix() for p in data.rglob("*") if p.is_file())
+    assert any("CurrentSeasonTeams" in p for p in written)       # the run really wrote team files
+    assert find_problems(written) == []

@@ -26,8 +26,8 @@ const server = http.createServer((req, res) => {
 
 // Text that must be on a page (a real player-and-team case, not just "no errors").
 const EXPECT = {
-  "team.html?team=PHO&season=2026": ["DeWanna Bonner", "partial season", "1,021"],
-  "team.html?team=ATL&season=2026": ["DeWanna Bonner", "partial season"]
+  "team.html?team=PHO&season=2026": ["DeWanna Bonner", "partial season · 1,021 min with PHO"],
+  "team.html?team=ATL&season=2026": ["DeWanna Bonner", "partial season · 104 min with ATL"]
 };
 
 const SEED = [

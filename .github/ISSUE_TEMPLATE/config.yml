@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/smonroe6/WNBA-Player-Rating/security/advisories/new
+    about: Report it privately here, not in a public issue.
+  - name: Question
+    url: https://github.com/smonroe6/WNBA-Player-Rating/issues/new?title=Question%3A
+    about: Ask how something works. Start the title with "Question:".

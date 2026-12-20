@@ -53,12 +53,14 @@ What nobody has done yet: a real screen reader pass, a keyboard walkthrough of e
 
 ### Phase 1: Fix the two known problems and lock them in (R1, R2, R11)
 
-- [ ] Write the failing tests first: the browser check tabs through each of the four main pages and reports any focus stop with no visible indicator, and any target under 24 px.
-- [ ] Confirm they fail today on the metric buttons and the "#" button.
-- [ ] Fix `.seg button` focus (drop `all:unset` or add an explicit `:focus-visible` rule) and give the "#" header button a 24 px minimum.
-- [ ] Look at both with a screenshot in the browser pane.
+- [x] Write the failing tests first: the browser check tabs through each of the four main pages and reports any focus stop with no visible indicator, and any target under 24 px.
+- [x] Confirm they fail today on the metric buttons and the "#" button.
+- [x] Fix `.seg button` focus (drop `all:unset` or add an explicit `:focus-visible` rule) and give the "#" header button a 24 px minimum.
+- [x] Look at both with a screenshot in the browser pane.
 
 **Done when:** `node tests/site/browser_check.js` passes with the new checks, and passed only after the fix.
+
+**Result (2026-12-20):** Before the fix the new checks failed with 131 "click target under 24px" hits (the "#" button) and 3 "no visible keyboard focus" hits (the metric buttons). A third problem turned up: the "Show the formula" `summary` elements had only the browser's 1px default ring, so I gave them the same 3px ring as links. After the fix: 162 pages, 0 problems, 112 Python tests and 60 JS tests pass. I looked at the focused metric button in a screenshot and the ring is clearly visible. Decision D1 to D3 were approved as written.
 
 ### Phase 2: Keyboard, zoom and text spacing (R3, R4, R5)
 

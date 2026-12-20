@@ -76,6 +76,29 @@ const SEED = [
     await page.evaluate(axeSource);
     const axe = await page.evaluate(() => axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] }));
     axe.violations.forEach((v) => errs.push(`axe ${v.impact} ${v.id}: ${v.help} (${v.nodes.length} nodes, e.g. ${v.nodes[0].target.join(" ")})`));
+    // axe cannot see these two: keyboard focus that shows nothing, and tiny click targets (WCAG 2.4.7, 2.5.8)
+    if (rel !== "404.html") {
+      const small = await page.evaluate(() => [...document.querySelectorAll("a[href],button,select,input,textarea,[tabindex]")]
+        .map((e) => ({ e, r: e.getBoundingClientRect(), cs: getComputedStyle(e) }))
+        .filter((x) => x.r.width && x.r.height && x.cs.visibility !== "hidden" && !x.e.closest("[hidden],[aria-hidden=true]") && !x.e.matches(".skip"))
+        .filter((x) => x.cs.display !== "inline" && (x.r.width < 24 || x.r.height < 24))
+        .map((x) => x.e.tagName.toLowerCase() + (x.e.className ? "." + x.e.className : "") + " " + Math.round(x.r.width) + "x" + Math.round(x.r.height)));
+      [...new Set(small)].slice(0, 3).forEach((s) => errs.push("click target under 24px: " + s));
+      const noFocus = [];
+      for (let i = 0; i < 80; i++) {
+        await page.keyboard.press("Tab");
+        const s = await page.evaluate(() => {
+          const e = document.activeElement;
+          if (!e || e === document.body) return null;
+          const c = getComputedStyle(e);
+          const outline = c.outlineStyle !== "none" && parseFloat(c.outlineWidth) >= 2;
+          const shadow = c.boxShadow !== "none";
+          return outline || shadow ? "" : e.tagName.toLowerCase() + (e.className ? "." + e.className : "") + " " + (e.textContent || "").trim().slice(0, 20);
+        });
+        if (s) noFocus.push(s);
+      }
+      [...new Set(noFocus)].slice(0, 3).forEach((s) => errs.push("no visible keyboard focus: " + s));
+    }
     // follow internal links
     for (const h of meta.links) {
       if (/^(https?:|mailto:|#)/.test(h) && !h.startsWith(base)) continue;

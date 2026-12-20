@@ -1,0 +1,25 @@
+name: Accessibility problem
+description: Something is hard or impossible to use with a keyboard, screen reader, zoom or other settings.
+labels: [accessibility]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Page
+      description: A link, or the name of the page.
+      placeholder: players.html?season=2025
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What were you trying to do, and what got in the way?
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: What you were using
+      description: Browser, device, and any screen reader, magnifier, voice control or special settings.
+      placeholder: VoiceOver on Safari, Mac

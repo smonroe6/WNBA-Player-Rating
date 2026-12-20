@@ -1,0 +1,30 @@
+name: Data problem
+description: A player, team, season or rating looks wrong or is missing.
+labels: [bug]
+body:
+  - type: input
+    id: player
+    attributes:
+      label: Player or team
+      placeholder: A'ja Wilson, LVA
+    validations:
+      required: true
+  - type: input
+    id: season
+    attributes:
+      label: Season
+      placeholder: "2025"
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What looks wrong?
+      description: What the site shows, and what you think it should show.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: A link to the Basketball-Reference page or other source, if you have one.

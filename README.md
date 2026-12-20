@@ -268,6 +268,12 @@ Feel free to reach out or open a pull request!
 
 ---
 
+## 🤝 Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to help, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for how we treat each other, and [SECURITY.md](SECURITY.md) to report a security problem.
+
+---
+
 ## 📜 License
 
 This project is licensed under the [MIT License](LICENSE).  

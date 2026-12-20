@@ -1,0 +1,15 @@
+name: Idea or request
+description: Suggest a change, a new page or a new stat.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help?
+      description: What are you trying to do that is hard today?

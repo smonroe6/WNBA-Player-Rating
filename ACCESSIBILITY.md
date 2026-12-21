@@ -4,15 +4,15 @@ The site should work with a keyboard, a screen reader, zoom, and high-contrast o
 
 ## What is checked
 
-**By the tests.** Every pull request runs an axe-core scan on each page of the site (not the R write-up). The same run fails if:
+**By the tests.** Every pull request runs an axe-core scan on each page the checker reaches (the main pages, every season and team, and up to 25 player pages; not the R write-up). The same run fails if:
 
-- any of the first 80 Tab stops on a page has no focus ring of at least 3:1 contrast
-- a button, field or toggle is smaller than 24 pixels
+- any of the first 80 Tab stops on a page has no outline of at least 2 pixels and 3:1 contrast
+- a button, field or toggle is smaller than 24 pixels (links inside running text are not counted)
 - a form field's border is under 3:1
 - a page scrolls sideways or clips text at 320 pixels wide with extra text spacing
-- the "not found" pages don't say so in the page title
+- the unknown-player and unknown-team pages don't say "not found" in the page title
 
-**By hand.** Keyboard-only use of every main page, zoom to 200% and 400%, forced colors and reduced motion, and one VoiceOver pass in Safari on the home, players, player and team pages. It found nothing to fix, but I didn't keep step-by-step notes. The steps are in [docs/accessibility-testing.md](docs/accessibility-testing.md).
+**By hand.** Keyboard-only use of every main page and zoom to 200% and 400%. Forced colors and reduced motion were tried with Chrome's emulation, not on Windows High Contrast or in Safari. Plus one VoiceOver pass in Safari on the home, players, player and team pages. It found nothing to fix, but I didn't keep step-by-step notes. The steps are in [docs/accessibility-testing.md](docs/accessibility-testing.md).
 
 ## Where it has been tried
 

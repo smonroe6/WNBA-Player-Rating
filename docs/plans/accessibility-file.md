@@ -21,12 +21,16 @@
 
 ## Phase 1: Add the file and move the links (R1 to R8)
 
-- [ ] Write `ACCESSIBILITY.md`.
-- [ ] Replace the README section with a three-line pointer.
-- [ ] Point the footer link in `assets/site.js` at the file.
-- [ ] Link it from `CONTRIBUTING.md`.
-- [ ] Run `check_repo_files.py`, pytest, the JS tests and the browser check.
-- [ ] Self-review, independent review, PR.
+- [x] Write `ACCESSIBILITY.md`.
+- [x] Replace the README section with a three-line pointer.
+- [x] Point the footer link in `assets/site.js` at the file.
+- [x] Link it from `CONTRIBUTING.md`.
+- [x] Run `check_repo_files.py`, pytest, the JS tests and the browser check. (162 pages 0 problems, 112 and 60 tests pass, repo files clean.)
+- [x] Self-review, independent review, PR.
 - [ ] After merge: confirm the community profile lists it (`gh api repos/smonroe6/WNBA-Player-Rating/community/profile`) and that the Community Standards page no longer shows "Add" next to Accessibility (owner checks; needs a GitHub sign-in).
 
 **Done when:** all checks pass locally and the footer link opens the file on GitHub.
+
+## Independent review (2026-12-20)
+
+A fresh agent checked every claim in `ACCESSIBILITY.md` against the repo and found no high or medium problems. R1 can only be confirmed after merge; R5's footer link returns 404 until the file is on `main`. Fixed three small overclaims: forced colors and reduced motion were checked with browser emulation, not real OS settings; the title check covers the unknown-player and unknown-team pages, not "all not-found pages"; and the size and focus checks were described more broadly than they run (inline links are skipped, the ring must be an outline of at least 2px, player pages are sampled).

@@ -7,7 +7,7 @@ By taking part you agree to follow the [code of conduct](CODE_OF_CONDUCT.md).
 ## Ways to help
 
 - **Wrong or missing data.** A player on the wrong team, a rating that looks off, a season that won't load. Open an issue with the "Data problem" form and say which player and season.
-- **Site bugs and rough edges.** Broken links, layout problems on a phone, anything that is hard to read or hard to use with a keyboard or screen reader. Use the "Accessibility problem" form for the last kind.
+- **Site bugs and rough edges.** Broken links, layout problems on a phone, anything that is hard to read or hard to use with a keyboard or screen reader. Use the "Accessibility problem" form for the last kind. What is already checked is in [ACCESSIBILITY.md](ACCESSIBILITY.md).
 - **Docs.** If a step in the README didn't work for you, that is a bug. Tell me, or fix it.
 - **Ideas.** Open an issue first for anything big, like a new metric or a new page. It saves you from building something I'd have to turn down.
 

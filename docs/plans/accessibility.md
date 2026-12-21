@@ -140,3 +140,5 @@ A fresh agent reviewed the branch against R1 to R14 and ran every check (all gre
 - **Footer link lands on the README of `main`.** It points at an anchor that exists only after this merges. Left as is; same time window as the merge.
 - **Reflow block ran before the link-following step.** Moved to the end of the page visit.
 - **Not fixed, by decision:** R3 (keyboard) and R8 (forced colors, reduced motion) are recorded here from manual runs and have no automated test. R7 rests on one summary from the owner.
+
+**Update:** the accessibility note later moved from the README into `ACCESSIBILITY.md` (see `docs/plans/accessibility-file.md`), and the footer link now points there.

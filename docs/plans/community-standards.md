@@ -105,3 +105,8 @@ A fresh agent reviewed the branch against R1 to R16. Met: R1 to R5, R9 to R11, R
 - **Medium: no contact link for questions (R12).** Added a "Question" link to `config.yml`.
 - **Medium: conduct reports start with a public issue.** Kept, per D1, but it is a real weakness: the reporter has no private channel until the owner replies somewhere else. Listed as a known gap in the PR. An email address would fix it.
 - **Low:** `SECURITY.md` says "I'll try to reply within a week"; the owner should confirm that is realistic. Added the `--chrome` note for non-macOS users and a link to the PR template in `CONTRIBUTING.md`. The README heading keeps the README's own emoji style.
+
+## Update (2026-12-20): email route added
+
+After the review above, the owner agreed to an email route and a two-week reply time. This replaces D1's "no email in the repo" and the public-issue fallback in `CODE_OF_CONDUCT.md` and `SECURITY.md`, and closes the two open items in the review (the conduct-report weakness and the reply time). The address used is the one already public in the README's Connect section. Private vulnerability reporting stays the first route for security reports; the email is the fallback.
+

@@ -15,12 +15,12 @@ Issues labeled `good first issue` are a decent place to start.
 
 ## Tracking ideas and improvements
 
-Everything planned gets an issue. Whether it also goes under [Future Enhancements](README.md#-future-enhancements) in the README depends on who notices the change.
+Every planned feature or improvement gets an issue (a typo or other tiny fix can go straight to a pull request). Whether it also goes under [Future Enhancements](README.md#-future-enhancements) in the README depends on whether it is a new feature for people using the site.
 
 | Kind of work | Examples | Open an issue | Add to the README |
 |---|---|---|---|
 | Something new for people using the site | a new page, graph, stat or way to compare players | Yes | Yes, one line linking the issue |
-| Behind-the-scenes work | code cleanup, data structure, testing, automation, accessibility | Yes | No |
+| Everything else | code cleanup, data structure, testing, automation, accessibility, bugs, polish to existing pages | Yes | No |
 
 If you aren't sure, open the issue and leave the README alone.
 

@@ -2,6 +2,30 @@
 
 Spec: [player-ids.md](player-ids.md). Requirements R8-R11 and the URL half of R12. Branch `feature/player-ids-site`, from the finished #47 branch.
 
+## Changes after checking the code and data
+
+Checked against `assets/*.js`, `tests/site/*`, the data files and the history of `data/` on main.
+
+1. **Old names (R9).** Some published names are in no data file any more, so an old `?name=` link cannot be resolved from the data. `data.js` gets `OLD_NAMES` (ID -> earlier spellings), which `playerIndex` adds to that player's `names`. Found by listing every `Player` value in every commit on main that no current name matches (ignoring case and accents):
+
+   | Old name | ID | Now | When |
+   |---|---|---|---|
+   | Megan Gustafson | `gustame01w` | Megan DiLeo | #46 download |
+   | Nia Coffey | `coffeni01w` | Nia Brodie | #46 download |
+   | Eliška Hamzová | `hamzoel01w` | Eliška Joklová | site data, Sep 2026 |
+   | Kadidja Diaby | `diabyka01w` | Kariata Diaby | site data, Jul 2025 |
+   | Monique Akoa-Makani | `akoamo01w` | Monique Akoa Makani | site data, Jul 2025 |
+   | Raquel Carrera Quintana | `carrera01w` | Raquel Carrera | site data, Sep 2026 |
+
+   The other changes in the download review need no entry: Geiselsöder differs only by an accent, and the `*` markers never reached the files the site reads.
+2. The same history shows garbled names ("Dorka JuhÃ¡sz") in the site's files from 18 to 19 Dec 2026 (#13). `resolvePlayer` retries a name that matches nothing after reading its characters as UTF-8 bytes, rather than listing each one.
+3. **`crawl.js` limits player pages by matching `player.html?name=`.** With `?id=` links the limit would stop applying and the browser check would visit every player and season. The pattern now matches `id` or `name`, with a unit test.
+4. The player page showed the selected season's spelling. It now shows the newest name everywhere (review focus 2).
+5. Two same-named players with the same team and seasons would get identical notes (review focus 5). Those notes also show the ID.
+6. `findPlayer` and `suggestNames` are removed in task 2, with the pages that use them, so each commit works. Their tests move to the new helpers.
+7. `browser_check.js` skipped the "title not set" check for every `?name=` page. It now applies to every player page.
+8. An unknown `?id=` with no name said "Find a player" and "No names contain that text". The page now says the link matches no player.
+
 ## Task 1: data helpers
 
 **Files:** modify `assets/data.js`, `assets/site.js` (`TEXT_COLUMNS` gets `PlayerID`), `tests/site/data.test.js`.
@@ -15,6 +39,7 @@ Spec: [player-ids.md](player-ids.md). Requirements R8-R11 and the URL half of R1
 - `resolvePlayer(index, id, name) -> {id} | {choices: [entry]} | {}`.
 - `playerHref(id, season) -> "player.html?id=...[&season=...]"`.
 - `sortRows` breaks ties on name, then ID.
+- `OLD_NAMES` (see change 1).
 
 - [ ] Failing tests for each, including: two `Sam Lee` IDs join to their own totals; `resolvePlayer` with a valid id, unknown id plus good name, shared name (two choices), one player with two spellings (one id), nothing.
 - [ ] Implement, test, commit.
@@ -25,6 +50,8 @@ Spec: [player-ids.md](player-ids.md). Requirements R8-R11 and the URL half of R1
 
 - [ ] Every player link is built with `Data.playerHref`.
 - [ ] `player.js`: resolve `?id=` / `?name=`; on success replace the URL with `?id=&season=`; on several matches show a list of links to each (heading names the shared name, each entry shows team and seasons, page title and announcement say so); otherwise the not-found page with suggestions.
+- [ ] `crawl.js`: the player-page limit covers `?id=` links, with a test.
+- [ ] Old names and garbled names resolve; a test covers each row of the table above, through `legacy.js` too.
 - [ ] `legacy.js` still maps `visuals/player.html?name=` to `player.html?name=`; keep its tests.
 - [ ] README: player URL becomes `player.html?id=wilsoa01w`; say old `?name=` links still work.
 - [ ] `node --test tests/site/*.test.js` passes. Commit.

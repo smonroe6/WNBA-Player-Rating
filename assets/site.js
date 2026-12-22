@@ -38,7 +38,7 @@
   }
 
   // Convert numeric-looking strings to numbers, except in the named text columns.
-  var TEXT_COLUMNS = { Player: 1, Team: 1, Pos: 1 };
+  var TEXT_COLUMNS = { Player: 1, PlayerID: 1, Team: 1, Pos: 1 };
   function typeRows(parsed) {
     parsed.rows.forEach(function (o) {
       parsed.headers.forEach(function (h) {

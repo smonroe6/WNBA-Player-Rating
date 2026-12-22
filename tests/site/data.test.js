@@ -3,6 +3,7 @@ const assert = require("node:assert");
 const fs = require("fs");
 const { parseCSV, typeRows } = require("../../assets/site.js");
 const D = require("../../assets/data.js");
+const { mapLegacy } = require("../../assets/legacy.js");
 
 const TEAM_SEASONS = fs.readdirSync('data/Metrics').filter((f) => /^\d{4}TeamMetrics\.csv$/.test(f)).map((f) => +f.slice(0, 4)).sort();
 const load = (p) => typeRows(parseCSV(fs.readFileSync(p, "utf8"))).rows;
@@ -87,7 +88,8 @@ test("per-game numbers are totals divided by games, and 0 when no games", () => 
   assert.strictEqual(w.G, 41);
   assert.ok(Math.abs(w.PPG - 1073 / 41) < 1e-9);
   assert.ok(Math.abs(w.MPG - 1311 / 41) < 1e-9);
-  const z = D.joinSeason([{ Player: "X", WNBAPER: 1 }], [{ Player: "X", Team: "A", G: 0, MP: 0 }])[0];
+  const z = D.joinSeason([{ PlayerID: "x", WNBAPER: 1 }], [{ PlayerID: "x", Team: "A", G: 0, MP: 0 }])[0];
+  assert.strictEqual(z.Team, "A");
   assert.strictEqual(z.PPG, 0);
 });
 
@@ -269,7 +271,7 @@ test("roster rows use stats earned with that team, not the season total", () => 
 for (const y of TEAM_SEASONS) {
   test(`${y}: league rankings still count each player once, using TOT`, () => {
     const league = loadLeague(y);
-    assert.strictEqual(new Set(league.map((r) => r.Player)).size, league.length);
+    assert.strictEqual(new Set(league.map((r) => r.PlayerID)).size, league.length);
     assert.ok(league.some((r) => r.Team === "TOT"));
     const stints = loadStints(y);
     // team rows never replace the league view: same threshold either way
@@ -282,7 +284,7 @@ for (const y of TEAM_SEASONS) {
     const traded = league.filter((r) => r.Team === "TOT");
     assert.ok(traded.length > 0);
     traded.forEach((t) => {
-      const mine = stints.filter((r) => r.Player === t.Player);
+      const mine = stints.filter((r) => r.PlayerID === t.PlayerID);
       assert.ok(mine.length >= 2, t.Player + " should have 2+ team rows");
       assert.ok(mine.every((r) => r.Partial === true && r.Team !== "TOT"));
       assert.strictEqual(mine.reduce((a, r) => a + r.G, 0), t.G, t.Player + " games");
@@ -293,9 +295,9 @@ for (const y of TEAM_SEASONS) {
 
   test(`${y}: single-team players look the same in team rows and league rows, and are not partial`, () => {
     const league = loadLeague(y), stints = loadStints(y);
-    const byName = {}; stints.forEach((r) => { (byName[r.Player] = byName[r.Player] || []).push(r); });
+    const byId = {}; stints.forEach((r) => { (byId[r.PlayerID] = byId[r.PlayerID] || []).push(r); });
     league.filter((r) => r.Team !== "TOT").forEach((l) => {
-      const s = byName[l.Player];
+      const s = byId[l.PlayerID];
       assert.strictEqual(s.length, 1, l.Player);
       assert.strictEqual(s[0].Partial, false);
       ["Team", "G", "MP", "PTS", "WNBAPER", "WinScore"].forEach((k) => assert.strictEqual(s[0][k], l[k], l.Player + " " + k));
@@ -314,25 +316,25 @@ test("rosterRows lists qualified players by the chosen sort, then muted rows", (
 });
 
 test("joinStints keys on player and team so a traded player's rows do not collide", () => {
-  const metrics = [{ Player: "P", Team: "A", WNBAPER: 1 }, { Player: "P", Team: "B", WNBAPER: 2 }];
-  const stints = [{ Player: "P", Team: "A", G: 3, MP: 30, Partial: 1 }, { Player: "P", Team: "B", G: 7, MP: 70, Partial: 1 }];
+  const metrics = [{ PlayerID: "p", Team: "A", WNBAPER: 1 }, { PlayerID: "p", Team: "B", WNBAPER: 2 }];
+  const stints = [{ PlayerID: "p", Team: "A", G: 3, MP: 30, Partial: 1 }, { PlayerID: "p", Team: "B", G: 7, MP: 70, Partial: 1 }];
   const out = D.joinStints(metrics, stints);
   assert.deepStrictEqual(out.map((r) => [r.Team, r.G, r.MP, r.Partial]), [["A", 3, 30, true], ["B", 7, 70, true]]);
 });
 
 test("joinStints: a missing stint is a 0-minute row, Partial must be exactly 1, keys include the team", () => {
   const metrics = [
-    { Player: "A", Team: "XXX", WNBAPER: 10 }, { Player: "A", Team: "YYY", WNBAPER: 12 },
-    { Player: "B", Team: "XXX", WNBAPER: 5 }
+    { PlayerID: "a", Team: "XXX", WNBAPER: 10 }, { PlayerID: "a", Team: "YYY", WNBAPER: 12 },
+    { PlayerID: "b", Team: "XXX", WNBAPER: 5 }
   ];
   const stints = [
-    { Player: "A", Team: "XXX", G: 10, MP: 100, Partial: 1 }, { Player: "A", Team: "YYY", G: 20, MP: 400, Partial: 1 },
-    { Player: "B", Team: "XXX", G: 3, MP: 30, Partial: "1" }
+    { PlayerID: "a", Team: "XXX", G: 10, MP: 100, Partial: 1 }, { PlayerID: "a", Team: "YYY", G: 20, MP: 400, Partial: 1 },
+    { PlayerID: "b", Team: "XXX", G: 3, MP: 30, Partial: "1" }
   ];
   const r = D.joinStints(metrics, stints);
   assert.strictEqual(r[0].MP, 100); assert.strictEqual(r[1].MP, 400);   // same player, two teams: no collision
   assert.strictEqual(r[2].Partial, false);                               // only the number 1 counts
-  const none = D.joinStints([{ Player: "C", Team: "XXX" }], []);
+  const none = D.joinStints([{ PlayerID: "c", Team: "XXX" }], []);
   assert.strictEqual(none[0].MP, 0); assert.strictEqual(none[0].G, 0); assert.strictEqual(none[0].Partial, false);
 });
 
@@ -352,4 +354,134 @@ test("suggestNames lists accent-variant spellings once, preferring the accented 
 test("suggestNames is safe for names that look like object keys", () => {
   assert.deepStrictEqual(D.suggestNames(["__proto__", "constructor"], "_", 8), ["__proto__"]);
   assert.deepStrictEqual(D.suggestNames(["constructor", "Constructor"], "constr", 8).length, 1);
+});
+
+/* ---------- player IDs (#48) ---------- */
+
+const row = (id, name, extra) => Object.assign({ PlayerID: id, Player: name, Team: "IND", MP: 400, WNBAPER: 10 }, extra || {});
+// Two players called Sam Lee, and one player (kim01) spelled two ways.
+const FAKE = [
+  { season: 2025, rows: [row("leesa01w", "Sam Lee"), row("leesa02w", "Sam Lee", { Team: "LVA" }), row("kim01", "Jo Kím", { Team: "SEA" })] },
+  { season: 2026, rows: [row("leesa01w", "Sam Lee"), row("kim01", "Joanna Kim", { Team: "TOT" })] }
+];
+const index = (seasons) => D.playerIndex(seasons || FAKE);
+const allSeasons = () => TEAM_SEASONS.map((y) => ({ season: y, rows: season(y) }));
+
+test("joins use the ID, so two same-named players keep their own totals", () => {
+  const metrics = [{ PlayerID: "a", Player: "Sam Lee" }, { PlayerID: "b", Player: "Sam Lee" }];
+  const totals = [{ PlayerID: "a", Player: "Sam Lee", Team: "IND", G: 2, MP: 20 }, { PlayerID: "b", Player: "Sam Lee", Team: "LVA", G: 5, MP: 90 }];
+  assert.deepStrictEqual(D.joinSeason(metrics, totals).map((r) => [r.Team, r.G, r.MP]), [["IND", 2, 20], ["LVA", 5, 90]]);
+  const stints = totals.map((t) => Object.assign({}, t, { Team: "TOR", Partial: 1 }));
+  const out = D.joinStints(metrics.map((m) => Object.assign({ Team: "TOR" }, m)), stints);
+  assert.deepStrictEqual(out.map((r) => [r.G, r.MP]), [[2, 20], [5, 90]]);
+});
+
+test("the player index has one entry per ID, with the newest name and team", () => {
+  const ix = index(FAKE.slice().reverse());   // order of the input does not matter
+  assert.deepStrictEqual(ix.map((e) => e.id).sort(), ["kim01", "leesa01w", "leesa02w"]);
+  const kim = ix.find((e) => e.id === "kim01");
+  assert.deepStrictEqual(kim, { id: "kim01", name: "Joanna Kim", names: ["Jo Kím", "Joanna Kim"], seasons: [2025, 2026], team: "TOT" });
+});
+
+test("findById and idsByName", () => {
+  assert.strictEqual(D.findById(FAKE[0].rows, "leesa02w").Team, "LVA");
+  assert.strictEqual(D.findById(FAKE[0].rows, "Sam Lee"), null);
+  assert.strictEqual(D.findById(FAKE[0].rows, ""), null);
+  const ids = (n) => D.idsByName(index(), n).map((e) => e.id);
+  assert.deepStrictEqual(ids("SAM LEE"), ["leesa01w", "leesa02w"]);
+  assert.deepStrictEqual(ids("jo kim"), ["kim01"], "an earlier spelling, without accents");
+  assert.deepStrictEqual(ids("joanna kim"), ["kim01"]);
+  for (const n of ["Sam", "", undefined, null]) assert.deepStrictEqual(ids(n), [], String(n));
+});
+
+test("resolvePlayer: a valid id wins, then the name; a shared name gives choices", () => {
+  const ix = index();
+  assert.deepStrictEqual(D.resolvePlayer(ix, "kim01", "Sam Lee"), { id: "kim01" });
+  assert.deepStrictEqual(D.resolvePlayer(ix, "nobody", "Jo Kim"), { id: "kim01" });
+  assert.deepStrictEqual(D.resolvePlayer(ix, "", "Joanna Kim"), { id: "kim01" });
+  assert.deepStrictEqual(D.resolvePlayer(ix, "nobody", "Sam Lee").choices.map((e) => e.id), ["leesa01w", "leesa02w"]);
+  assert.deepStrictEqual(D.resolvePlayer(ix, "leesa02w", "Sam Lee"), { id: "leesa02w" });
+  for (const [id, name] of [["", ""], [undefined, undefined], ["nobody", ""], ["__proto__", "constructor"], ["KIM01", "nobody"]])
+    assert.deepStrictEqual(D.resolvePlayer(ix, id, name), {}, id + " / " + name);
+});
+
+test("suggestPlayers: one entry per ID, a note only when a name is shared", () => {
+  const got = D.suggestPlayers(index(), "sam", 8);
+  assert.deepStrictEqual(got, [
+    { id: "leesa01w", name: "Sam Lee", note: "Indiana Fever · 2025, 2026" },
+    { id: "leesa02w", name: "Sam Lee", note: "Las Vegas Aces · 2025" }
+  ]);
+  assert.deepStrictEqual(D.suggestPlayers(index(), "kim", 8), [{ id: "kim01", name: "Joanna Kim", note: "" }]);
+  assert.deepStrictEqual(D.suggestPlayers(index(), "jo k", 8).map((s) => s.name), ["Joanna Kim"], "found by the earlier spelling, shown with the newest");
+  assert.strictEqual(D.suggestPlayers(index(), "sam", 1).length, 1);
+  for (const q of ["", "zzz", undefined]) assert.deepStrictEqual(D.suggestPlayers(index(), q, 8), []);
+});
+
+test("suggestPlayers shows shortest names first and is safe with object-key names", () => {
+  const one = (names) => index([{ season: 2026, rows: names.map((n, i) => row("id" + i, n)) }]);
+  const names = (ix, q, n) => D.suggestPlayers(ix, q, n).map((s) => s.name);
+  const ix = one(["Kelsey Plum", "Kelsey Mitchell", "Kel", "Aliyah Boston"]);
+  assert.deepStrictEqual(names(ix, "kels", 8), ["Kelsey Plum", "Kelsey Mitchell"]);
+  assert.deepStrictEqual(names(ix, "kel", 2), ["Kel", "Kelsey Plum"]);
+  assert.deepStrictEqual(names(one(["__proto__", "constructor"]), "_", 8), ["__proto__"]);
+  assert.strictEqual(names(index([{ season: 2026, rows: [row("constructor", "A"), row("__proto__", "B")] }]), "a", 8).length, 1);
+});
+
+test("same name, team and seasons: the notes still tell the two apart", () => {
+  const ix = index([{ season: 2026, rows: [row("leesa01w", "Sam Lee"), row("leesa02w", "Sam Lee")] }]);
+  const notes = D.suggestPlayers(ix, "sam", 8).map((s) => s.note);
+  assert.strictEqual(new Set(notes).size, 2);
+  assert.match(notes[0], /leesa01w/);
+});
+
+test("playerHref links by ID, with the season when given", () => {
+  assert.strictEqual(D.playerHref("wilsoa01w"), "player.html?id=wilsoa01w");
+  assert.strictEqual(D.playerHref("wilsoa01w", 2025), "player.html?id=wilsoa01w&season=2025");
+  assert.strictEqual(D.playerHref('a"&b'), "player.html?id=a%22%26b");
+});
+
+test("sorting breaks a tie between two same-named players by ID", () => {
+  const rows = [{ Player: "S", PlayerID: "b", G: 1 }, { Player: "S", PlayerID: "a", G: 1 }];
+  for (const dir of ["asc", "desc"]) assert.deepStrictEqual(D.sortRows(rows, "G", dir).map((r) => r.PlayerID), ["a", "b"]);
+});
+
+// Old ?name= links with names that are in no data file any more (see docs/plans/player-ids-site.md).
+const OLD = {
+  "Megan Gustafson": "gustame01w", "Nia Coffey": "coffeni01w", "Eliška Hamzová": "hamzoel01w",
+  "Kadidja Diaby": "diabyka01w", "Monique Akoa-Makani": "akoamo01w", "Raquel Carrera Quintana": "carrera01w"
+};
+const linkName = (query) => new URLSearchParams(mapLegacy("/WNBA-Player-Rating/visuals/player.html", query).split("?")[1]).get("name");
+
+test("old names still resolve, direct or redirected from the earlier site", () => {
+  const ix = index(allSeasons());
+  for (const [old, id] of Object.entries(OLD)) {
+    assert.deepStrictEqual(D.resolvePlayer(ix, "", old), { id }, old);
+    assert.deepStrictEqual(D.resolvePlayer(ix, "", linkName("?name=" + encodeURIComponent(old))), { id }, old + " redirected");
+  }
+  assert.deepStrictEqual(Object.keys(D.OLD_NAMES).sort(), Object.values(OLD).sort());
+});
+
+test("every old-name entry is for a player in the data, under a name the data no longer has", () => {
+  const ix = index(allSeasons()), current = new Set();
+  allSeasons().forEach((s) => s.rows.forEach((r) => current.add(D.norm(r.Player))));
+  for (const [id, names] of Object.entries(D.OLD_NAMES)) {
+    assert.ok(ix.some((e) => e.id === id), id);
+    names.forEach((n) => assert.ok(!current.has(D.norm(n)), n + " is in the data, so it needs no entry"));
+  }
+});
+
+test("garbled names from the files of 18-19 Dec 2026 still resolve", () => {
+  const ix = index(allSeasons());
+  const garble = (n) => Buffer.from(n, "utf8").toString("latin1");
+  for (const name of ["Dorka Juhász", "Jovana Nogić", "Eliška Joklová", "Eliška Hamzová", "Luisa Geiselsöder"]) {
+    const want = D.resolvePlayer(ix, "", name);
+    assert.ok(want.id, name);
+    assert.deepStrictEqual(D.resolvePlayer(ix, "", linkName("?name=" + encodeURIComponent(garble(name)))), want, garble(name));
+  }
+  assert.deepStrictEqual(D.resolvePlayer(ix, "", "Ã nobody"), {});
+});
+
+test("every current name resolves to its own player", () => {
+  const ix = index(allSeasons());
+  for (const e of ix) assert.deepStrictEqual(D.resolvePlayer(ix, "", e.name), { id: e.id }, e.name);
 });

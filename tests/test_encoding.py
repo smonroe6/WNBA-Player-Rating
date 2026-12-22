@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
+import pandas as pd
 import pytest
 
 import fetch
@@ -41,9 +42,39 @@ def test_committed_csvs_have_no_mojibake():
     assert not bad, bad[:10]
 
 
-def test_2026_names_match_earlier_spelling():
-    names = (REPO / "data/Metrics/2026Metrics.csv").read_text(encoding="utf-8")
-    assert "Nogić" in names and "Noémie Brochant" in names
+def test_every_committed_csv_row_has_a_sound_player_id():
+    """Replaces the accent-spelling checks (issue #47): spellings no longer identify anyone."""
+    data = REPO / "data"
+    ids, pairs = {}, {}
+    for path in sorted(data.rglob("*.csv")):
+        name = path.relative_to(data).as_posix()
+        df = pd.read_csv(path, dtype=str, keep_default_na=False)
+        df = df[df["Player"] != "Player"]                  # repeated header rows in data/Raw
+        assert len(df) and df["PlayerID"].str.fullmatch(r"[a-z0-9.'_-]+").all(), name
+        # one row per player, except where the file holds several teams or seasons
+        key = ["PlayerID"]
+        if name.startswith("Raw/") or "TeamData" in name or "TeamMetrics" in name:
+            key.append("Team")
+        if name == "Metrics/AllPlayersMetrics.csv":
+            key.append("Season")
+        assert not df.duplicated(key).any(), name
+        ids[name] = set(df["PlayerID"])
+        # "*" is the source's Hall of Fame marker; only data/Raw keeps it
+        names = df["Player"].str.replace(r"\s*\*+$", "", regex=True)
+        pairs[name] = set(zip(names, df["PlayerID"]))
+    # nobody is lost or invented on the way from the scrape to the files the site reads
+    for season in sorted(p.name[:4] for p in (data / "Raw").glob("*.csv")):
+        for name in (f"Cleaned/{season}Data.csv", f"Cleaned/{season}TeamData.csv",
+                     f"Metrics/{season}Metrics.csv", f"Metrics/{season}TeamMetrics.csv"):
+            assert ids[name] == ids[f"Raw/{season}Data.csv"], name
+            assert pairs[name] <= pairs[f"Raw/{season}Data.csv"], name      # ID on the right name
+    # the combined and current-season files repeat what the season files say
+    everyone = pd.read_csv(data / "Metrics/AllPlayersMetrics.csv", dtype=str)
+    for season, rows in everyone.groupby("Season"):
+        assert set(zip(rows["Player"], rows["PlayerID"])) == pairs[f"Metrics/{season}Metrics.csv"]
+    current = max(everyone["Season"])
+    for name in (n for n in pairs if n.startswith("Metrics/CurrentSeasonTeams/")):
+        assert pairs[name] <= pairs[f"Metrics/{current}Metrics.csv"], name
 
 
 def test_stale_cache_from_old_code_is_ignored(monkeypatch, tmp_path):

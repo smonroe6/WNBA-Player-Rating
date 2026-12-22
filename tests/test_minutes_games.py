@@ -8,19 +8,19 @@ import pipeline
 import write
 
 REPO = Path(__file__).resolve().parent.parent
-RAW_COLS = ["Player", "Team", "Pos", "G", "MP", "GS", "FG", "FGA", "FT", "FTA",
+RAW_COLS = ["Player", "PlayerID", "Team", "Pos", "G", "MP", "GS", "FG", "FGA", "FT", "FTA",
             "ORB", "TRB", "AST", "STL", "BLK", "TOV", "PF", "PTS"]
-SEASON_COLS = ["Player", "Pos", "G", "MP", "WinScore", "Efficiency", "NBAPER", "WNBAPER"]
-TEAM_COLS = ["Player", "Team", "Pos", "G", "MP", "WinScore", "Efficiency", "NBAPER", "WNBAPER"]
-ALL_COLS = ["Player", "Season", "Pos", "G", "MP", "WinScore", "Efficiency", "NBAPER", "WNBAPER"]
+SEASON_COLS = ["Player", "PlayerID", "Pos", "G", "MP", "WinScore", "Efficiency", "NBAPER", "WNBAPER"]
+TEAM_COLS = ["Player", "PlayerID", "Team", "Pos", "G", "MP", "WinScore", "Efficiency", "NBAPER", "WNBAPER"]
+ALL_COLS = ["Player", "PlayerID", "Season", "Pos", "G", "MP", "WinScore", "Efficiency", "NBAPER", "WNBAPER"]
 
 
 def _row(name, g, mp, pts=100):
-    # name, team, pos, G, MP, GS, FG, FGA, FT, FTA, ORB, TRB, AST, STL, BLK, TOV, PF, PTS
+    # name, id, team, pos, G, MP, GS, FG, FGA, FT, FTA, ORB, TRB, AST, STL, BLK, TOV, PF, PTS
     stats = [0] * 12 if mp == 0 else [40, 90, 10, 12, 8, 30, 20, 5, 3, 10, 15, pts]
     if mp == 0 and pts:
         stats[-1] = pts
-    return [name, "SEA", "G", g, mp, 0, *stats]
+    return [name, name.split()[1].lower() + "01w", "SEA", "G", g, mp, 0, *stats]
 
 
 @pytest.fixture
@@ -69,7 +69,7 @@ def test_zero_minute_player_is_kept_with_blank_rating_and_logged(sandbox, capsys
     # the raw text of the file shows an empty cell, not "inf" or "nan"
     text = (sandbox / "Metrics" / "2026Metrics.csv").read_text()
     assert "inf" not in text.lower() and "nan" not in text.lower()
-    assert any(l.startswith("Zero Zoe,G,1,0,") and l.endswith(",,") for l in text.splitlines())
+    assert any(l.startswith("Zero Zoe,zoe01w,G,1,0,") and l.endswith(",,") for l in text.splitlines())
 
 
 def test_min_minutes_drops_small_samples_but_keeps_columns(sandbox):

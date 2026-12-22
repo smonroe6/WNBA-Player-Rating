@@ -39,10 +39,15 @@ test("typeRows converts numbers but keeps text columns as text", () => {
   assert.strictEqual(r.rows[0].WNBAPER, -3.705);
 });
 
+test("typeRows keeps a player ID as text even if it looks like a number", () => {
+  const r = typeRows(parseCSV("Player,PlayerID\nA,007\n"));
+  assert.strictEqual(r.rows[0].PlayerID, "007");
+});
+
 test("parses a real project file", () => {
   const fs = require("fs");
   const r = typeRows(parseCSV(fs.readFileSync("data/Metrics/2026Metrics.csv", "utf8")));
-  assert.deepStrictEqual(r.headers, ["Player", "Pos", "G", "MP", "WinScore", "Efficiency", "NBAPER", "WNBAPER"]);
+  assert.deepStrictEqual(r.headers, ["Player", "PlayerID", "Pos", "G", "MP", "WinScore", "Efficiency", "NBAPER", "WNBAPER"]);
   assert.strictEqual(r.rows.length, 238);
   assert.strictEqual(typeof r.rows[0].G, "number");
   assert.strictEqual(typeof r.rows[0].MP, "number");

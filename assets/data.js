@@ -29,6 +29,16 @@
     { key: "Efficiency", label: "Efficiency" }
   ];
 
+  // Names that old player.html?name= links may carry but no data file has any more, by player ID.
+  var OLD_NAMES = {
+    gustame01w: ["Megan Gustafson"],
+    coffeni01w: ["Nia Coffey"],
+    hamzoel01w: ["Eliška Hamzová"],
+    diabyka01w: ["Kadidja Diaby"],
+    akoamo01w: ["Monique Akoa-Makani"],
+    carrera01w: ["Raquel Carrera Quintana"]
+  };
+
   var MINUTES_PER_TEAM_GAME = 7;
   var FIRST_SEASON = 2023;
 
@@ -87,21 +97,28 @@
     });
   }
 
-  // Join metric rows with season totals (team, games, minutes) by player name.
+  // A file without IDs (say, an old copy in the browser cache) must not join everyone to one player.
+  function requireIds(rows) {
+    if (rows.some(function (r) { return !r.PlayerID; })) throw new Error("A data row has no player ID. Reload the page to get the current files.");
+  }
+
+  // Join metric rows with season totals (team, games, minutes) by player ID.
   function joinSeason(metrics, totals) {
-    var by = {};
-    totals.forEach(function (t) { by[t.Player] = t; });
-    return metrics.map(function (m) { return withTotals(m, by[m.Player] || {}); });
+    requireIds(metrics); requireIds(totals);
+    var by = Object.create(null);
+    totals.forEach(function (t) { by[t.PlayerID] = t; });
+    return metrics.map(function (m) { return withTotals(m, by[m.PlayerID] || {}); });
   }
 
   // Join per-team metric rows with per-team stats. A traded player has one row for
-  // each team, so the key is player + team. `Partial` is true for those rows: the
+  // each team, so the key is player ID + team. `Partial` is true for those rows: the
   // stats are only what the player earned with that team.
   function joinStints(metrics, stints) {
+    requireIds(metrics); requireIds(stints);
     var by = {};
-    stints.forEach(function (t) { by[t.Player + "\u0000" + t.Team] = t; });
+    stints.forEach(function (t) { by[t.PlayerID + "\u0000" + t.Team] = t; });
     return metrics.map(function (m) {
-      var t = by[m.Player + "\u0000" + m.Team] || {};
+      var t = by[m.PlayerID + "\u0000" + m.Team] || {};
       return Object.assign(withTotals(m, t), { Team: m.Team, Partial: t.Partial === 1 });
     });
   }
@@ -120,6 +137,9 @@
     return String(str).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   }
 
+  // The row's name plus any old names for the same player, for search.
+  function spellings(r) { return [r.Player].concat(hasKey(OLD_NAMES, r.PlayerID) ? OLD_NAMES[r.PlayerID] : []); }
+
   // opts: { team: "LVA" | "all", minMP: number, query: string }
   function filterRows(rows, opts) {
     opts = opts || {};
@@ -127,12 +147,12 @@
     return rows.filter(function (r) {
       if (opts.team && opts.team !== "all" && r.Team !== opts.team) return false;
       if (opts.minMP && r.MP < opts.minMP) return false;
-      if (q && norm(r.Player).indexOf(q) === -1) return false;
+      if (q && !spellings(r).some(function (n) { return norm(n).indexOf(q) !== -1; })) return false;
       return true;
     });
   }
 
-  // Sort a copy. Text columns compare as words (Team by its full name); ties fall back to player name.
+  // Sort a copy. Text columns compare as words (Team by its full name); ties fall back to player name, then ID.
   function sortRows(rows, key, dir) {
     var sign = dir === "asc" ? 1 : -1;
     return rows.slice().sort(function (a, b) {
@@ -141,7 +161,7 @@
       // players with no rating (zero minutes) always sort last, in either direction
       if (key !== "Player" && key !== "Pos" && key !== "Team" && nx !== ny) return nx ? -1 : 1;
       var c = (nx && ny) ? x - y : String(x).localeCompare(String(y));
-      return c !== 0 ? c * sign : a.Player.localeCompare(b.Player);
+      return c !== 0 ? c * sign : a.Player.localeCompare(b.Player) || String(a.PlayerID).localeCompare(String(b.PlayerID));
     });
   }
 
@@ -176,29 +196,88 @@
     return better + 1;
   }
 
-  // Exact name match, ignoring case and accents (apostrophes still count).
-  function findPlayer(rows, name) {
-    var n = norm(name || "");
-    if (!n) return null;
-    for (var i = 0; i < rows.length; i++) if (norm(rows[i].Player) === n) return rows[i];
+  // One entry per player ID across seasons: [{season, rows}] -> [{id, name, names, seasons, team}].
+  // The name and team are from the newest season; `names` has every spelling, old ones included.
+  function playerIndex(seasons) {
+    var by = Object.create(null), out = [];
+    seasons.slice().sort(function (a, b) { return a.season - b.season; }).forEach(function (s) {
+      s.rows.forEach(function (r) {
+        var e = by[r.PlayerID];
+        if (!e) {
+          e = by[r.PlayerID] = { id: r.PlayerID, names: hasKey(OLD_NAMES, r.PlayerID) ? OLD_NAMES[r.PlayerID].slice() : [], seasons: [] };
+          out.push(e);
+        }
+        if (e.names.indexOf(r.Player) === -1) e.names.push(r.Player);
+        if (e.seasons.indexOf(s.season) === -1) e.seasons.push(s.season);
+        e.name = r.Player;
+        e.team = r.Team;
+      });
+    });
+    return out;
+  }
+
+  function findById(rows, id) {
+    for (var i = 0; i < rows.length; i++) if (rows[i].PlayerID === id) return rows[i];
     return null;
   }
 
-  // Names that contain the text, shortest first, for "did you mean" lists.
-  function suggestNames(names, query, limit) {
+  // Every player who has gone by this name, ignoring case and accents (apostrophes still count).
+  function idsByName(index, name) {
+    var n = norm(name || "");
+    if (!n) return [];
+    return index.filter(function (e) { return e.names.some(function (x) { return norm(x) === n; }); });
+  }
+
+  // For two days the data files had UTF-8 names read as Latin-1 ("JuhÃ¡sz"), so a link may carry one.
+  function ungarble(text) {
+    if (!/^[\x00-\xff]*$/.test(text)) return text;
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(text, function (c) { return c.charCodeAt(0); }));
+    } catch (e) { return text; }
+  }
+
+  // What a player page URL points to: {id}, {choices: [entry], name} for a shared name, or {} if nothing matches.
+  function resolvePlayer(index, id, name) {
+    if (index.some(function (e) { return e.id === id; })) return { id: id };
+    var asked = String(name || ""), found = idsByName(index, asked);
+    if (!found.length) { asked = ungarble(asked); found = idsByName(index, asked); }
+    if (found.length > 1) {
+      // the spelling in the data, not the casing typed in the address
+      return { choices: found, name: found[0].names.filter(function (n) { return norm(n) === norm(asked); })[0] };
+    }
+    return found.length ? { id: found[0].id } : {};
+  }
+
+  // Team and seasons for each entry, to tell same-named players apart: {id: note}.
+  function playerNotes(entries) {
+    var notes = Object.create(null), count = Object.create(null);
+    entries.forEach(function (e) {
+      var note = teamName(e.team) + " · " + e.seasons.join(", ");
+      notes[e.id] = note;
+      count[norm(e.name) + "|" + note] = (count[norm(e.name) + "|" + note] || 0) + 1;
+    });
+    entries.forEach(function (e) {
+      if (count[norm(e.name) + "|" + notes[e.id]] > 1) notes[e.id] += " · ID " + e.id;
+    });
+    return notes;
+  }
+
+  // Players whose name contains the text, shortest first, for "did you mean" lists.
+  // `note` is empty unless another player has the same name.
+  function suggestPlayers(index, query, limit) {
     var q = norm(query || "");
     if (!q) return [];
-    // One entry per person: spellings that differ only by accents (Geiselsoder / Geiselsöder)
-    // collapse to the accented one, since player.html finds her under either.
-    var seen = Object.create(null);
-    names.forEach(function (n) {
-      var k = norm(n), have = seen[k];
-      if (!have || (/[^\x00-\x7f]/.test(n) && !/[^\x00-\x7f]/.test(have))) seen[k] = n;
-    });
-    return Object.keys(seen).map(function (k) { return seen[k]; })
-      .filter(function (n) { return norm(n).indexOf(q) !== -1; })
-      .sort(function (a, b) { return a.length - b.length || a.localeCompare(b); })
-      .slice(0, limit || 8);
+    var shared = Object.create(null), notes = playerNotes(index);
+    index.forEach(function (e) { var k = norm(e.name); shared[k] = (shared[k] || 0) + 1; });
+    return index
+      .filter(function (e) { return e.names.some(function (n) { return norm(n).indexOf(q) !== -1; }); })
+      .sort(function (a, b) { return a.name.length - b.name.length || a.name.localeCompare(b.name) || a.id.localeCompare(b.id); })
+      .slice(0, limit || 8)
+      .map(function (e) { return { id: e.id, name: e.name, note: shared[norm(e.name)] > 1 ? notes[e.id] : "" }; });
+  }
+
+  function playerHref(id, season) {
+    return "player.html?id=" + encodeURIComponent(id) + (season ? "&season=" + season : "");
   }
 
   // A season from a URL: a whole year inside the data range, else the fallback (usually the latest season).
@@ -227,7 +306,9 @@
     TEAMS: TEAMS, METRICS: METRICS, MINUTES_PER_TEAM_GAME: MINUTES_PER_TEAM_GAME, FIRST_SEASON: FIRST_SEASON,
     teamName: teamName, posName: posName, median: median, teamGames: teamGames, leagueGames: leagueGames,
     minMinutes: minMinutes, joinSeason: joinSeason, joinStints: joinStints, rosterRows: rosterRows, topBy: topBy,
-    qualified: qualified, leagueStats: leagueStats, rankOf: rankOf, findPlayer: findPlayer, suggestNames: suggestNames,
+    qualified: qualified, leagueStats: leagueStats, rankOf: rankOf,
+    OLD_NAMES: OLD_NAMES, playerIndex: playerIndex, findById: findById, idsByName: idsByName, resolvePlayer: resolvePlayer,
+    playerNotes: playerNotes, suggestPlayers: suggestPlayers, playerHref: playerHref,
     teamByCode: teamByCode, cleanSeason: cleanSeason, hasKey: hasKey, initials: initials,
     norm: norm, filterRows: filterRows, sortRows: sortRows, defaultDir: defaultDir
   };

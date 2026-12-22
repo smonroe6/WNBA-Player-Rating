@@ -24,11 +24,15 @@ CSV_KW = dict(index=False, sep=",", encoding="utf-8", lineterminator="\n")
 
 def read_raw(season: int) -> pd.DataFrame:
     """The stored scrape, for --from-raw rebuilds."""
-    return pd.read_csv(RAW_DIR / f"{season}Data.csv")
+    raw = pd.read_csv(RAW_DIR / f"{season}Data.csv")
+    if "PlayerID" not in raw.columns:       # saved before IDs were scraped (issue #46)
+        raise ValueError(f"The raw file for season {season} has no PlayerID column; download it "
+                         f"again (python pipeline.py --season {season} --refresh)")
+    return raw
 
 
 def write_raw(season: int, raw: pd.DataFrame) -> None:
-    """The unmodified scrape."""
+    """The scrape: the page's values, plus PlayerID."""
     raw.to_csv(RAW_DIR / f"{season}Data.csv", **CSV_KW)
 
 
@@ -114,12 +118,15 @@ def write_combined() -> None:
         if int(path.name[:4]) > this_year:      # stray or mistyped file
             continue
         df = pd.read_csv(path)
-        missing = [c for c in CONTEXT_COLUMNS if c not in df.columns]
+        missing = [c for c in ("PlayerID", *CONTEXT_COLUMNS) if c not in df.columns]
         if missing:
             raise ValueError(f"{path.name} has no {' or '.join(missing)} column; rebuild that "
                              f"season (python pipeline.py --season {path.name[:4]} --from-raw)")
+        if (df["PlayerID"].fillna("").astype(str).str.strip() == "").any():
+            raise ValueError(f"{path.name} has a blank PlayerID; rebuild that season "
+                             f"(python pipeline.py --season {path.name[:4]} --from-raw)")
         frames.append(df.assign(Season=int(path.name[:4])))
     combined = pd.concat(frames)
-    combined[["Player", "Season", "Pos", *CONTEXT_COLUMNS, *METRIC_COLUMNS]].to_csv(
+    combined[["Player", "PlayerID", "Season", "Pos", *CONTEXT_COLUMNS, *METRIC_COLUMNS]].to_csv(
         METRICS_DIR / "AllPlayersMetrics.csv", **CSV_KW)
     print(f"AllPlayersMetrics.csv: seasons {[int(f['Season'].iat[0]) for f in frames]}")

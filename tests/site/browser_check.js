@@ -27,17 +27,47 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); res.end(fs.readFileSync(f));
 });
 
+// No two players in the data share a name, so one page gets a second "A'ja Wilson" added to the CSVs it loads.
+const SHARED = "player.html?name=A%27ja%20Wilson&shared-name-test", TWIN = "wilsoa99w";
+const TWIN_FILES = ["data/Metrics/2026Metrics.csv", "data/Cleaned/2026Data.csv"];
+function addTwin(csv) {
+  const lines = csv.trimEnd().split("\n");
+  const twin = lines.find((l) => l.includes(",wilsoa01w,")).replace(",wilsoa01w,", "," + TWIN + ",");
+  return lines.concat(twin).join("\n") + "\n";
+}
+
+// One page gets a server error for an older season: it must say so, not drop that season's players.
+const BROKEN = "player.html?id=wilsoa01w&load-error-test", BROKEN_FILE = "data/Metrics/2024Metrics.csv";
+
 // Text that must be on a page (a real player-and-team case, not just "no errors").
 const EXPECT = {
+  "player.html?id=wilsoa01w": ["A'ja Wilson"],
+  "player.html?name=A%27ja%20Wilson&season=2024": ["2024 season ·"],
+  [BROKEN]: ["The player data could not be loaded"],
+  [SHARED]: ["More than one player is named", "Choose a player", "Las Vegas Aces · 2023, 2024, 2025, 2026", "Las Vegas Aces · 2026"],
   "team.html?team=PHO&season=2026": ["DeWanna Bonner", "partial season · 1,021 min with PHO"],
   "team.html?team=ATL&season=2026": ["DeWanna Bonner", "partial season · 104 min with ATL"]
 };
 
 // Error pages must say so in the page title too (WCAG 2.4.2), not keep the generic one.
-const TITLE_HAS = { "team.html?team=XXX": "not found", "player.html?name=nobody": "not found" };
+const TITLE_HAS = {
+  "player.html?id=wilsoa01w": "a'ja wilson ratings", "player.html?name=A%27ja%20Wilson": "a'ja wilson ratings",
+  "player.html?name=A%27ja%20Wilson&season=2024": "a'ja wilson ratings", "player.html?name=Megan%20Gustafson": "megan dileo ratings",   // an old name link
+  "team.html?team=XXX": "not found", "player.html?name=nobody": "not found", "player.html?id=nobody": "not found", [SHARED]: "players named"
+};
+
+// A player page rewrites its address to the ID and the season shown.
+const ENDS_AT = {
+  "player.html?id=wilsoa01w": /\?id=wilsoa01w&season=\d{4}$/,
+  "player.html?name=A%27ja%20Wilson": /\?id=wilsoa01w&season=\d{4}$/,
+  "player.html?name=A%27ja%20Wilson&season=2024": /\?id=wilsoa01w&season=2024$/,
+  "player.html?name=Megan%20Gustafson": /\?id=gustame01w&season=\d{4}$/
+};
 
 const SEED = [
   "index.html", "players.html", "players.html?season=2024&team=LVA&q=wil", "players.html?q=zzzz",
+  "player.html?id=wilsoa01w", "player.html?id=nobody", "player.html?name=Megan%20Gustafson", SHARED, BROKEN,
+  "player.html?name=A%27ja%20Wilson&season=2024",
   "player.html?name=A%27ja%20Wilson", "player.html?name=nobody", "team.html", "team.html?team=LVA",
   "team.html?team=TOR&season=2025", "team.html?team=XXX", "404.html",
   // traded players appear on each team they played for, marked as a partial season
@@ -62,6 +92,18 @@ const SEED = [
     page.on("pageerror", (e) => errs.push("pageerror: " + e.message));
     page.on("requestfailed", (r) => errs.push("request failed: " + r.url()));
     page.on("response", (r) => { if (r.status() >= 400 && !/404\.html/.test(rel) && !r.url().endsWith(rel.split("?")[0]) ) errs.push(r.status() + " " + r.url()); });
+    if (rel === SHARED) {
+      await page.setRequestInterception(true);
+      page.on("request", (r) => {
+        const file = TWIN_FILES.find((f) => r.url() === base + f);
+        if (file) r.respond({ status: 200, contentType: "text/csv", body: addTwin(fs.readFileSync(path.join(ROOT, file), "utf8")) });
+        else r.continue();
+      });
+    }
+    if (rel === BROKEN) {
+      await page.setRequestInterception(true);
+      page.on("request", (r) => (r.url() === base + BROKEN_FILE ? r.respond({ status: 500, body: "" }) : r.continue()));
+    }
     const resp = await page.goto(base + rel, { waitUntil: "networkidle0" });
     const expect404 = rel === "404.html" || rel.startsWith("nope");
     if (!expect404 && resp.status() !== 200) errs.push("page status " + resp.status());
@@ -71,12 +113,20 @@ const SEED = [
       icon: !!document.querySelector('link[rel=icon]'), h1: document.querySelectorAll("h1").length, lang: document.documentElement.lang,
       links: [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href"))
     }));
-    if (!meta.title || meta.title === "Player | WNBA Player Rating" && !rel.includes("name=")) errs.push("title not set: " + meta.title);
+    if (rel === BROKEN) {   // the failed request itself is the point of this page; nothing else may fail
+      const expected = (e) => e === "500 " + base + BROKEN_FILE || /^console: Failed to load resource.*500/.test(e);
+      errs.splice(0, errs.length, ...errs.filter((e) => !expected(e)));
+    }
+    // the site links players by ID; a name link would still resolve, so check the address itself
+    const byName = meta.links.find((h) => /player\.html\?name=/.test(h));
+    if (byName) errs.push("player link by name instead of ID: " + byName);
+    if (!meta.title || meta.title === "Player | WNBA Player Rating" && rel !== BROKEN) errs.push("title not set: " + meta.title);
     if (!meta.icon) errs.push("no favicon link");
     if (!meta.h1 || meta.h1 !== 1) errs.push("h1 count " + meta.h1);
     if (!meta.lang) errs.push("no html lang");
     if (rel !== "404.html" && (!meta.desc || !meta.og)) errs.push("missing description or og:title");
     if (TITLE_HAS[rel] && !meta.title.toLowerCase().includes(TITLE_HAS[rel])) errs.push("title should say '" + TITLE_HAS[rel] + "': " + meta.title);
+    if (ENDS_AT[rel] && !ENDS_AT[rel].test(page.url())) errs.push("address not rewritten to the ID and season: " + page.url());
     for (const want of EXPECT[rel] || []) {
       const text = await page.evaluate(() => document.body.innerText);
       if (!text.includes(want)) errs.push("expected text not found: " + want);
@@ -137,7 +187,8 @@ const SEED = [
     }).map((e) => e.tagName.toLowerCase() + (e.className ? "." + e.className : "")));
     [...new Set(clipped)].slice(0, 3).forEach((c) => errs.push("text clipped at 320px with text spacing: " + c));
     await page.close();
-    return { rel, errs, title: meta.title, links: meta.links };
+    // the added player exists only on this page, so its link is not followed
+    return { rel, errs, title: meta.title, links: meta.links.filter((h) => !h.includes(TWIN)) };
   }
 
   const pool = startBrowsers({ count: workers, launch: () => puppeteer.launch({ executablePath: CHROME, headless: true, handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false, args: ["--no-sandbox"] }) });

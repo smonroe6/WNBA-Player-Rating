@@ -118,7 +118,7 @@ td.main{font-weight:800;color:var(--teal-d)}
 td a{color:var(--teal-d);font-weight:600;text-decoration:none} td a:hover{text-decoration:underline}
 
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.status{padding:28px;text-align:center;color:var(--muted)}
+.status{padding:28px;text-align:center;color:var(--muted);overflow-wrap:anywhere}
 .status.err{color:#8b2c2c}
 .badge{display:inline-block;font-size:.875rem;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--teal-l);color:var(--teal-d)}
 .skip{position:absolute;left:-999px;top:8px;background:#fff;color:var(--ink);padding:8px 12px;border-radius:var(--r-sm);z-index:10}.skip:focus{left:8px}

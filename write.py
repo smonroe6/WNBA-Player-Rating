@@ -24,7 +24,11 @@ CSV_KW = dict(index=False, sep=",", encoding="utf-8", lineterminator="\n")
 
 def read_raw(season: int) -> pd.DataFrame:
     """The stored scrape, for --from-raw rebuilds."""
-    return pd.read_csv(RAW_DIR / f"{season}Data.csv")
+    raw = pd.read_csv(RAW_DIR / f"{season}Data.csv")
+    if "PlayerID" not in raw.columns:       # saved before IDs were scraped (issue #46)
+        raise ValueError(f"The raw file for season {season} has no PlayerID column; download it "
+                         f"again (python pipeline.py --season {season} --refresh)")
+    return raw
 
 
 def write_raw(season: int, raw: pd.DataFrame) -> None:

@@ -8,7 +8,7 @@ import pipeline
 import write
 
 REPO = Path(__file__).resolve().parent.parent
-RAW_COLS = ["Player", "Team", "Pos", "G", "MP", "GS", "FG", "FGA", "FT", "FTA",
+RAW_COLS = ["Player", "PlayerID", "Team", "Pos", "G", "MP", "GS", "FG", "FGA", "FT", "FTA",
             "ORB", "TRB", "AST", "STL", "BLK", "TOV", "PF", "PTS"]
 SEASON_COLS = ["Player", "Pos", "G", "MP", "WinScore", "Efficiency", "NBAPER", "WNBAPER"]
 TEAM_COLS = ["Player", "Team", "Pos", "G", "MP", "WinScore", "Efficiency", "NBAPER", "WNBAPER"]
@@ -16,11 +16,11 @@ ALL_COLS = ["Player", "Season", "Pos", "G", "MP", "WinScore", "Efficiency", "NBA
 
 
 def _row(name, g, mp, pts=100):
-    # name, team, pos, G, MP, GS, FG, FGA, FT, FTA, ORB, TRB, AST, STL, BLK, TOV, PF, PTS
+    # name, id, team, pos, G, MP, GS, FG, FGA, FT, FTA, ORB, TRB, AST, STL, BLK, TOV, PF, PTS
     stats = [0] * 12 if mp == 0 else [40, 90, 10, 12, 8, 30, 20, 5, 3, 10, 15, pts]
     if mp == 0 and pts:
         stats[-1] = pts
-    return [name, "SEA", "G", g, mp, 0, *stats]
+    return [name, name.split()[1].lower() + "01w", "SEA", "G", g, mp, 0, *stats]
 
 
 @pytest.fixture

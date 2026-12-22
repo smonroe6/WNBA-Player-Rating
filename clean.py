@@ -1,5 +1,8 @@
 """Turn a raw Basketball-Reference scrape into tidy per-player tables.
 
+Players are told apart by ``PlayerID``, never by name: two players can share a
+name, and one player can be spelled two ways.
+
 Pure DataFrame in, DataFrame out: no network and no file paths.
 """
 from __future__ import annotations
@@ -7,7 +10,7 @@ from __future__ import annotations
 import pandas as pd
 
 TEXT_COLS = ["Player", "PlayerID", "Team", "Pos"]
-EXPECTED_RAW = ["Player", "Team", "Pos", "G", "MP", "GS", "FG", "FGA", "FT", "FTA",
+EXPECTED_RAW = ["Player", "PlayerID", "Team", "Pos", "G", "MP", "GS", "FG", "FGA", "FT", "FTA",
                 "ORB", "TRB", "AST", "STL", "BLK", "TOV", "PF", "PTS"]
 
 
@@ -28,10 +31,9 @@ def _prepare(raw: pd.DataFrame) -> pd.DataFrame:
     df = df.dropna(subset=["Player"]).drop_duplicates()
     # "*" is the source's Hall of Fame marker, not part of the name.
     df = df.assign(Player=df["Player"].astype(str).str.replace(r"\s*\*+$", "", regex=True))
-    if "PlayerID" in df.columns:                  # never write a player on with a blank ID
-        blank = df["PlayerID"].fillna("").astype(str).str.strip() == ""
-        if blank.any():
-            raise ValueError(f"Blank PlayerID for {df.loc[blank, 'Player'].tolist()[:5]}")
+    blank = df["PlayerID"].fillna("").astype(str).str.strip() == ""
+    if blank.any():                              # never write a player on with a blank ID
+        raise ValueError(f"Blank PlayerID for {df.loc[blank, 'Player'].tolist()[:5]}")
     return df
 
 
@@ -60,16 +62,16 @@ def _finish(df: pd.DataFrame) -> pd.DataFrame:
 def clean(raw: pd.DataFrame) -> pd.DataFrame:
     """Raw scrape -> one row per player (TOT row when traded), numeric, DRB added."""
     df = _prepare(raw)
-    tot_players = df.loc[df["Team"] == "TOT", "Player"]
+    tot_ids = df.loc[df["Team"] == "TOT", "PlayerID"]
     df = pd.concat([
         df[df["Team"] == "TOT"],
-        df[~df["Player"].isin(tot_players) & (df["Team"] != "TOT")],
+        df[~df["PlayerID"].isin(tot_ids) & (df["Team"] != "TOT")],
     ], ignore_index=True)
 
     df = _finish(df)
-    dup = df["Player"][df["Player"].duplicated()].unique()
+    dup = df["PlayerID"][df["PlayerID"].duplicated()].unique()
     if len(dup):
-        print(f"  WARNING: duplicate player names after cleaning: {list(dup)}")
+        print(f"  WARNING: duplicate player IDs after cleaning: {list(dup)}")
     return df
 
 
@@ -81,7 +83,7 @@ def clean_team_rows(raw: pd.DataFrame) -> pd.DataFrame:
     that team) and 0 for everyone else, whose single row is the whole season.
     """
     df = _prepare(raw)
-    traded = set(df.loc[df["Team"] == "TOT", "Player"])
+    traded = set(df.loc[df["Team"] == "TOT", "PlayerID"])
     df = df[df["Team"] != "TOT"].copy()
-    df["Partial"] = df["Player"].isin(traded).astype(int)
+    df["Partial"] = df["PlayerID"].isin(traded).astype(int)
     return _finish(df.reset_index(drop=True))

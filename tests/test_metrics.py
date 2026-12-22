@@ -46,10 +46,10 @@ def test_missing_columns_raise(row):
 
 
 def _raw():
-    cols = ["Player", "Team", "Pos", "G", "MP", "G.1", "GS", "MP.1", "FG", "FGA", "FT",
+    cols = ["Player", "PlayerID", "Team", "Pos", "G", "MP", "G.1", "GS", "MP.1", "FG", "FGA", "FT",
             "FTA", "ORB", "TRB", "AST", "STL", "BLK", "TOV", "PF", "PTS"]
     def r(name, team, g=10):
-        return [name, team, "G", g, 300, g, 5, 300, 50, 100, 20, 25, 10, 40, 40, 10, 5, 15, 20, 140]
+        return [name, name.lower() + "01w", team, "G", g, 300, g, 5, 300, 50, 100, 20, 25, 10, 40, 40, 10, 5, 15, 20, 140]
     rows = [r("A", "TOT"), r("A", "SEA"), r("A", "LVA"), r("B", "NYL"),
             cols, r("B", "NYL")]  # repeated header row + exact duplicate
     return pd.DataFrame(rows, columns=cols).astype(object)

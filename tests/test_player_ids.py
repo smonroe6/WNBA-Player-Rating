@@ -139,6 +139,67 @@ def test_one_id_is_one_player_within_a_season():
         assert not rows.duplicated(["PlayerID", "Team"]).any()
 
 
+# ---- Issue #47: the pipeline matches players by ID ----
+
+def _raw_row(name, pid, team, g=10, mp=200, pts=50):
+    return dict(zip(["Player", "PlayerID", "Team", "Pos", "G", "MP", "GS", "FG", "FGA", "FT",
+                     "FTA", "ORB", "TRB", "AST", "STL", "BLK", "TOV", "PF", "PTS"],
+                    [name, pid, team, "G", g, mp, 0, 20, 40, 5, 6, 3, 12, 8, 4, 1, 5, 9, pts]))
+
+
+def _same_names_raw() -> pd.DataFrame:
+    """Two players called Sam Lee (one traded) and one player with two spellings (traded)."""
+    return pd.DataFrame([
+        _raw_row("Sam Lee", "leesa01w", "TOT", g=20, mp=400),
+        _raw_row("Sam Lee", "leesa01w", "ATL", g=12, mp=250),
+        _raw_row("Sam Lee", "leesa01w", "CHI", g=8, mp=150),
+        _raw_row("Sam Lee", "leesa02w", "DAL", g=30, mp=900),
+        _raw_row("Ana Nogić", "nogican01w", "TOT", g=15, mp=300),
+        _raw_row("Ana Nogic", "nogican01w", "IND", g=9, mp=180),
+        _raw_row("Ana Nogić", "nogican01w", "LVA", g=6, mp=120),
+    ])
+
+
+def test_same_named_players_stay_apart_and_two_spellings_stay_one_player():
+    whole = clean.clean(_same_names_raw())
+    assert sorted(whole["PlayerID"]) == ["leesa01w", "leesa02w", "nogican01w"]
+    by_id = whole.set_index("PlayerID")
+    assert by_id["Team"].to_dict() == {"leesa01w": "TOT", "leesa02w": "DAL", "nogican01w": "TOT"}
+    assert by_id["MP"].to_dict() == {"leesa01w": 400, "leesa02w": 900, "nogican01w": 300}
+
+
+def test_team_rows_mark_only_the_traded_ids_partial():
+    rows = clean.clean_team_rows(_same_names_raw())
+    got = sorted(zip(rows["PlayerID"], rows["Team"], rows["Partial"]))
+    assert got == [("leesa01w", "ATL", 1), ("leesa01w", "CHI", 1), ("leesa02w", "DAL", 0),
+                   ("nogican01w", "IND", 1), ("nogican01w", "LVA", 1)]
+
+
+def test_same_names_are_not_reported_as_duplicates(capsys):
+    clean.clean(_same_names_raw())
+    assert "WARNING" not in capsys.readouterr().out
+
+
+def test_one_id_on_two_rows_without_a_total_is_reported(capsys):
+    raw = pd.DataFrame([_raw_row("Sam Lee", "leesa01w", "ATL"),
+                        _raw_row("Samantha Lee", "leesa01w", "CHI")])
+    clean.clean(raw)
+    out = capsys.readouterr().out
+    assert "WARNING" in out and "leesa01w" in out
+
+
+def test_same_named_players_with_identical_stat_lines_are_both_kept():
+    raw = pd.DataFrame([_raw_row("Sam Lee", "leesa01w", "ATL"),
+                        _raw_row("Sam Lee", "leesa02w", "ATL")])
+    assert len(clean.clean(raw)) == 2
+
+
+@pytest.mark.parametrize("cleaner", [clean.clean, clean.clean_team_rows])
+def test_raw_without_player_id_is_rejected(cleaner):
+    with pytest.raises(ValueError, match="PlayerID"):
+        cleaner(_same_names_raw().drop(columns="PlayerID"))
+
+
 def test_no_name_in_the_data_the_site_reads_ends_with_a_marker():
     files = [*(REPO / "data/Cleaned").glob("*.csv"), *(REPO / "data/Metrics").rglob("*.csv")]
     starred = [(f.name, n) for f in files

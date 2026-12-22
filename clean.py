@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-TEXT_COLS = ["Player", "Team", "Pos"]
+TEXT_COLS = ["Player", "PlayerID", "Team", "Pos"]
 EXPECTED_RAW = ["Player", "Team", "Pos", "G", "MP", "GS", "FG", "FGA", "FT", "FTA",
                 "ORB", "TRB", "AST", "STL", "BLK", "TOV", "PF", "PTS"]
 
@@ -20,12 +20,17 @@ CORE_STATS = ["G", "MP", "FG", "FGA", "FT", "FTA", "ORB", "TRB", "AST", "STL", "
 
 
 def _prepare(raw: pd.DataFrame) -> pd.DataFrame:
-    """Check the layout, drop repeated header rows, blanks and exact duplicates."""
+    """Check the layout and IDs, drop repeated header rows, blanks and exact duplicates."""
     missing = [c for c in EXPECTED_RAW if c not in raw.columns]
     if missing:
         raise ValueError(f"Raw table is missing columns {missing}; page layout changed?")
     df = raw[raw["Player"] != "Player"]          # repeated header rows
-    return df.dropna(subset=["Player"]).drop_duplicates()
+    df = df.dropna(subset=["Player"]).drop_duplicates()
+    if "PlayerID" in df.columns:                  # never write a player on with a blank ID
+        blank = df["PlayerID"].fillna("").astype(str).str.strip() == ""
+        if blank.any():
+            raise ValueError(f"Blank PlayerID for {df.loc[blank, 'Player'].tolist()[:5]}")
+    return df
 
 
 def _finish(df: pd.DataFrame) -> pd.DataFrame:

@@ -5,6 +5,7 @@ cache in CACHE_DIR.
 """
 from __future__ import annotations
 
+import re
 import time
 from io import StringIO
 from pathlib import Path
@@ -17,6 +18,8 @@ CACHE_DIR = ROOT / "data" / ".cache"
 
 URL = "https://www.basketball-reference.com/wnba/years/{season}_totals.html"
 USER_AGENT = "WNBA-Player-Rating/1.0 (personal analytics project)"
+# A player's page link; the file name is Basketball-Reference's player ID.
+PLAYER_LINK = re.compile(r"/wnba/players/[a-z]/([a-z0-9.'_-]+)\.html")
 
 
 def fetch_html(season: int, cache_ttl_min: float, retries: int = 4,
@@ -66,4 +69,32 @@ def parse_raw(html: str) -> pd.DataFrame:
     if "Team" in raw.columns and raw["Team"].isna().mean() > 0.5:
         raise RuntimeError("Table parsed incorrectly (cells merged). lxml 6 is known "
                            "to break this page; keep lxml<6 (see requirements.txt)")
+    if "Player" in raw.columns:          # if not, clean() reports the layout change
+        _add_player_ids(raw, html)
     return raw
+
+
+def _add_player_ids(raw: pd.DataFrame, html: str) -> None:
+    """Insert PlayerID after Player, read from each player cell's link (issue #46).
+
+    The page is read a second time for the links only, so the stored values stay
+    exactly what a plain ``read_html`` gives. Repeated header rows get no ID; a
+    player row without one stops the run.
+    """
+    at = raw.columns.get_loc("Player")
+    cells = pd.read_html(StringIO(html), extract_links="body")[0].iloc[:, at]
+    ids, unreadable = [], []
+    for name, cell in zip(raw["Player"], cells):
+        if pd.isna(name) or name == "Player":
+            ids.append(None)
+            continue
+        href = cell[1] if isinstance(cell, tuple) else None
+        match = PLAYER_LINK.fullmatch(href or "")
+        if match:
+            ids.append(match.group(1))
+        else:
+            unreadable.append(name)
+    if unreadable:
+        raise RuntimeError(f"No player ID in the page link for {len(unreadable)} player "
+                           f"row(s): {unreadable[:5]}; page layout changed?")
+    raw.insert(at + 1, "PlayerID", ids)

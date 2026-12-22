@@ -58,11 +58,16 @@ A naive 8-browser version checked 169 pages instead of 162: the order pages fini
 
 ### Phase 2: parallel browsers (R1, R2, R3, R5, R6, R9)
 
-- [ ] `browser_check.js` starts one browser per worker and uses the queue.
-- [ ] Parse and validate `--workers`.
-- [ ] Compare the output with 1 and with 4 workers, on a clean site and with faults planted in a temporary copy (console error, missing favicon, invisible focus ring, sideways scroll).
+- [x] `browser_check.js` starts one browser per worker and uses the queue.
+- [x] Parse and validate `--workers`.
+- [x] Compare the output with 1 and with 4 workers, on a clean site and with faults planted in a temporary copy (console error, missing favicon, invisible focus ring, sideways scroll).
 
 **Done when:** the outputs match line for line in both cases.
+
+**Result:**
+- Clean site: 1 and 4 workers both match the old script's output line for line (162 pages, 0 problems). 268 s with 1, 70 s with 4.
+- Planted faults in a copy (console error, sideways scroll, missing focus ring): 85 problems, identical with 1 and 4 workers. A planted missing favicon was not a fault, because `assets/site.js` adds one.
+- A page that hangs gives exit 2 with no Chrome left running. `--workers 0` and a wrong Chrome path also exit 2.
 
 ### Phase 3: timing, stability and docs (R10, R11, R12)
 

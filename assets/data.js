@@ -186,31 +186,6 @@
     return better + 1;
   }
 
-  // Exact name match, ignoring case and accents (apostrophes still count).
-  function findPlayer(rows, name) {
-    var n = norm(name || "");
-    if (!n) return null;
-    for (var i = 0; i < rows.length; i++) if (norm(rows[i].Player) === n) return rows[i];
-    return null;
-  }
-
-  // Names that contain the text, shortest first, for "did you mean" lists.
-  function suggestNames(names, query, limit) {
-    var q = norm(query || "");
-    if (!q) return [];
-    // One entry per person: spellings that differ only by accents (Geiselsoder / Geiselsöder)
-    // collapse to the accented one, since player.html finds her under either.
-    var seen = Object.create(null);
-    names.forEach(function (n) {
-      var k = norm(n), have = seen[k];
-      if (!have || (/[^\x00-\x7f]/.test(n) && !/[^\x00-\x7f]/.test(have))) seen[k] = n;
-    });
-    return Object.keys(seen).map(function (k) { return seen[k]; })
-      .filter(function (n) { return norm(n).indexOf(q) !== -1; })
-      .sort(function (a, b) { return a.length - b.length || a.localeCompare(b); })
-      .slice(0, limit || 8);
-  }
-
   // One entry per player ID across seasons: [{season, rows}] -> [{id, name, names, seasons, team}].
   // The name and team are from the newest season; `names` has every spelling, old ones included.
   function playerIndex(seasons) {
@@ -318,7 +293,7 @@
     TEAMS: TEAMS, METRICS: METRICS, MINUTES_PER_TEAM_GAME: MINUTES_PER_TEAM_GAME, FIRST_SEASON: FIRST_SEASON,
     teamName: teamName, posName: posName, median: median, teamGames: teamGames, leagueGames: leagueGames,
     minMinutes: minMinutes, joinSeason: joinSeason, joinStints: joinStints, rosterRows: rosterRows, topBy: topBy,
-    qualified: qualified, leagueStats: leagueStats, rankOf: rankOf, findPlayer: findPlayer, suggestNames: suggestNames,
+    qualified: qualified, leagueStats: leagueStats, rankOf: rankOf,
     OLD_NAMES: OLD_NAMES, playerIndex: playerIndex, findById: findById, idsByName: idsByName, resolvePlayer: resolvePlayer,
     playerNotes: playerNotes, suggestPlayers: suggestPlayers, playerHref: playerHref,
     teamByCode: teamByCode, cleanSeason: cleanSeason, hasKey: hasKey, initials: initials,

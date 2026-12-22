@@ -176,29 +176,20 @@ test("A'ja Wilson appears in all four seasons with the expected WNBA PER", () =>
   const expected = { 2023: 34.974, 2024: 38.599, 2025: 35.918, 2026: 37.237 };
   for (const y of Object.keys(expected)) {
     const rows = season(y);
-    const w = D.findPlayer(rows, "a'ja wilson");
+    const w = D.findById(rows, "wilsoa01w");
     assert.ok(w, `Wilson missing in ${y}`);
     assert.ok(Math.abs(w.WNBAPER - expected[y]) < 0.01, `${y}: ${w.WNBAPER}`);
     assert.strictEqual(w.Team, "LVA");
   }
-  assert.strictEqual(D.rankOf(season(2026), D.findPlayer(season(2026), "A'ja Wilson"), "WNBAPER", 308), 1);
+  assert.strictEqual(D.rankOf(season(2026), D.findById(season(2026), "wilsoa01w"), "WNBAPER", 308), 1);
 });
 
-test("findPlayer ignores case and accents but not other letters; unknown names give null", () => {
-  const rows = [{ Player: "Nneka Ogwumike" }, { Player: "Dominique Malonga" }, { Player: "Núria Martínez" }];
-  assert.strictEqual(D.findPlayer(rows, "NNEKA OGWUMIKE").Player, "Nneka Ogwumike");
-  assert.strictEqual(D.findPlayer(rows, "nuria martinez").Player, "Núria Martínez");
-  assert.strictEqual(D.findPlayer(rows, "Nneka"), null);
-  assert.strictEqual(D.findPlayer(rows, ""), null);
-  assert.strictEqual(D.findPlayer(rows, undefined), null);
-});
-
-test("suggestNames matches parts of names, shortest first, and respects the limit", () => {
-  const names = ["Kelsey Plum", "Kelsey Mitchell", "Kel", "Aliyah Boston"];
-  assert.deepStrictEqual(D.suggestNames(names, "kels", 8), ["Kelsey Plum", "Kelsey Mitchell"]);
-  assert.deepStrictEqual(D.suggestNames(names, "kel", 2), ["Kel", "Kelsey Plum"]);
-  assert.deepStrictEqual(D.suggestNames(names, "", 8), []);
-  assert.deepStrictEqual(D.suggestNames(names, "zzz", 8), []);
+test("names match ignoring case and accents but not other letters", () => {
+  const ix = index([{ season: 2026, rows: [row("n", "Nneka Ogwumike"), row("m", "Núria Martínez")] }]);
+  const ids = (n) => D.idsByName(ix, n).map((e) => e.id);
+  assert.deepStrictEqual(ids("NNEKA OGWUMIKE"), ["n"]);
+  assert.deepStrictEqual(ids("nuria martinez"), ["m"]);
+  assert.deepStrictEqual(ids("Nneka"), []);
 });
 
 test("every current team code loads a non-empty 2026 roster; bad codes are rejected", () => {
@@ -341,19 +332,12 @@ test("joinStints: a missing stint is a 0-minute row, Partial must be exactly 1, 
 // Issue #16: the source site has spelled some names with accents in one season and without in another.
 // The data check for that is gone: players are told apart by PlayerID (tests/test_encoding.py).
 test("a player is found in every season under either spelling", () => {
-  const by = (y) => load(`data/Metrics/${y}Metrics.csv`);
-  for (const q of ["Luisa Geiselsoder", "Luisa Geiselsöder"])
-    for (const y of [2025, 2026]) assert.ok(D.findPlayer(by(y), q), `${q} in ${y}`);
-});
-
-test("suggestNames lists accent-variant spellings once, preferring the accented one", () => {
-  assert.deepStrictEqual(D.suggestNames(["Luisa Geiselsoder", "Luisa Geiselsöder", "Kia Nurse"], "geisel", 8), ["Luisa Geiselsöder"]);
-  assert.deepStrictEqual(D.suggestNames(["Luisa Geiselsöder", "Luisa Geiselsoder"], "geisel", 8), ["Luisa Geiselsöder"]);
-});
-
-test("suggestNames is safe for names that look like object keys", () => {
-  assert.deepStrictEqual(D.suggestNames(["__proto__", "constructor"], "_", 8), ["__proto__"]);
-  assert.deepStrictEqual(D.suggestNames(["constructor", "Constructor"], "constr", 8).length, 1);
+  const ix = index(allSeasons());
+  for (const q of ["Luisa Geiselsoder", "Luisa Geiselsöder"]) {
+    const { id } = D.resolvePlayer(ix, "", q);
+    assert.strictEqual(id, "geiselu01w", q);
+    for (const y of [2025, 2026]) assert.ok(D.findById(season(y), id), `${q} in ${y}`);
+  }
 });
 
 /* ---------- player IDs (#48) ---------- */

@@ -65,7 +65,7 @@
   }
 
   function rowHTML(r, i) {
-    var href = "player.html?name=" + encodeURIComponent(r.Player) + "&season=" + state.season;
+    var href = Data.playerHref(r.PlayerID, state.season);
     var team = r.Team === "TOT" ? dual("TOT", "Multiple teams")
       : '<a href="team.html?team=' + esc(r.Team) + '">' + dual(r.Team, Data.teamName(r.Team)) + "</a>";
     return "<tr><td class=\"c-rk\">" + (i + 1) + '</td><td class="c-pl txt"><a href="' + href + '">' + esc(r.Player) + '</a></td><td class="txt">' +

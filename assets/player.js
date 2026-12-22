@@ -4,6 +4,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var params = new URLSearchParams(location.search);
+  var wantId = (params.get("id") || "").trim();
   var name = (params.get("name") || "").trim();
   var wantSeason = Data.cleanSeason(params.get("season"), 9999, 0);
   var fmt = function (v, d) { return typeof v === "number" ? v.toFixed(d == null ? 1 : d) : "–"; };
@@ -19,21 +20,41 @@
     return t ? '<a href="team.html?team=' + t.code + "&season=" + season + '"><span aria-hidden="true">' + t.code + '</span><span class="sr-only">' + esc(t.place + " " + t.nick) + "</span></a>" : esc(code);
   }
 
-  function emptyState(allNames) {
+  function playerLink(entry, note, season) {
+    return '<li><a href="' + Data.playerHref(entry.id, season) + '">' + esc(entry.name) + (note ? " (" + esc(note) + ")" : "") + "</a></li>";
+  }
+
+  function emptyState(index) {
+    var said = name ? "No player named “" + name + "”" : wantId ? "No player matches that link" : "Find a player";
     document.title = "Player not found | WNBA Player Rating";
-    $("page-title").textContent = name ? "No player named “" + name + "”" : "Find a player";
-    $("subtitle").textContent = "Names must match the data. Try part of a name.";
+    $("page-title").textContent = said;
+    $("subtitle").textContent = name ? "Names must match the data. Try part of a name." : "Search by name to find a player.";
     $("avatar").textContent = "?";
     $("stats").innerHTML = "";
-    var sugg = Data.suggestNames(allNames, name, 8);
-    var list = sugg.length ? "<p>Did you mean:</p><ul class=\"sugg\">" + sugg.map(function (n) {
-      return '<li><a href="player.html?name=' + encodeURIComponent(n) + '">' + esc(n) + "</a></li>";
-    }).join("") + "</ul>" : "<p>No names contain that text.</p>";
+    var sugg = Data.suggestPlayers(index, name, 8);
+    var list = sugg.length ? "<p>Did you mean:</p><ul class=\"sugg\">" + sugg.map(function (p) { return playerLink(p, p.note); }).join("") + "</ul>"
+      : name ? "<p>No names contain that text.</p>" : "";
     $("body").innerHTML = '<div class="panel empty"><h2>We could not find that player</h2>' + list +
       '<form action="players.html" method="get" class="controls"><div class="field grow"><label for="f-q">Search all players</label><input id="f-q" name="q" type="search" value="' + esc(name) + '" autocomplete="off"></div>' +
       '<button class="btn primary" type="submit">Search</button></form>' +
       '<p><a href="players.html">Browse the full player table</a></p></div>';
-    if (name) Site.announce("No player named " + name + " was found.");
+    if (name || wantId) Site.announce(name ? "No player named " + name + " was found." : said + ".");
+  }
+
+  // More than one player has this name: say so and let the reader pick.
+  function chooseState(choices) {
+    // the spelling in the data, not the casing typed in the address
+    var shared = choices[0].names.filter(function (n) { return Data.norm(n) === Data.norm(name); })[0] || choices[0].name;
+    var notes = Data.playerNotes(choices);
+    document.title = "Players named " + shared + " | WNBA Player Rating";
+    $("page-title").textContent = "More than one player is named “" + shared + "”";
+    $("subtitle").textContent = "Pick the player you meant.";
+    $("avatar").textContent = "?";
+    $("stats").innerHTML = "";
+    $("body").innerHTML = '<div class="panel empty"><h2>Choose a player</h2><ul class="sugg">' +
+      choices.map(function (p) { return playerLink(p, notes[p.id], wantSeason); }).join("") +
+      '</ul><p><a href="players.html">Browse the full player table</a></p></div>';
+    Site.announce(choices.length + " players are named " + shared + ". Pick one from the list.");
   }
 
   function chartSVG(pts, current) {
@@ -58,14 +79,16 @@
     return out + "</svg>";
   }
 
-  function render(seasons, current, latest) {
+  function render(player, seasons, current) {
     var cur = seasons.filter(function (s) { return s.season === current; })[0];
     var row = cur.row, d = cur.data, minMP = cur.minMP;
     var rk = Data.rankOf(d.rows, row, "WNBAPER", minMP);
     var nq = Data.leagueStats(d.rows, "WNBAPER", minMP).n;
-    document.title = row.Player + " ratings | WNBA Player Rating";
-    $("page-title").textContent = row.Player;
-    $("avatar").textContent = Data.initials(row.Player);
+    // one name everywhere on the page: the newest spelling, whichever season is shown
+    var fullName = player.name;
+    document.title = fullName + " ratings | WNBA Player Rating";
+    $("page-title").textContent = fullName;
+    $("avatar").textContent = Data.initials(fullName);
     var team = row.Team === "TOT" ? "Multiple teams" : teamLink(row.Team);
     $("subtitle").innerHTML = esc(Data.posName(row.Pos)) + " · " + team + " · " + current + " season · " + row.G + " games, " + row.MP.toLocaleString("en-US") + " minutes";
     $("stats").innerHTML =
@@ -75,7 +98,7 @@
 
     var chips = seasons.map(function (s) {
       var on = s.season === current;
-      return '<a class="chip' + (on ? " on" : "") + '" href="player.html?name=' + encodeURIComponent(row.Player) + "&season=" + s.season + '"' + (on ? ' aria-current="page"' : "") + ">" + s.season + "</a>";
+      return '<a class="chip' + (on ? " on" : "") + '" href="' + Data.playerHref(player.id, s.season) + '"' + (on ? ' aria-current="page"' : "") + ">" + s.season + "</a>";
     }).join("");
 
     var bars = Data.METRICS.map(function (m) {
@@ -103,12 +126,11 @@
       '<section class="panel" aria-labelledby="h-bars"><h2 id="h-bars">' + current + " ratings versus the league</h2>" + bars +
       '<p class="legend">Bars scale to the best qualified player. The vertical line marks the average of players with ' + minMP + " or more minutes.</p></section></div>" +
       '<section class="panel" style="margin:20px 0 56px" aria-labelledby="h-all"><h2 id="h-all">All seasons</h2>' +
-      '<div class="tablewrap flat" tabindex="0" role="region" aria-label="All seasons table. Scrolls sideways on small screens."><table class="plain"><caption class="sr-only">' + esc(row.Player) + " ratings by season, newest first.</caption>" +
+      '<div class="tablewrap flat" tabindex="0" role="region" aria-label="All seasons table. Scrolls sideways on small screens."><table class="plain"><caption class="sr-only">' + esc(fullName) + " ratings by season, newest first.</caption>" +
       '<thead><tr><th scope="col">Season</th><th scope="col" class="txt">Team</th><th scope="col">G<span class="sr-only"> (games played)</span></th><th scope="col">MPG<span class="sr-only"> (minutes per game)</span></th><th scope="col">PPG<span class="sr-only"> (points per game)</span></th><th scope="col">RPG<span class="sr-only"> (rebounds per game)</span></th><th scope="col">APG<span class="sr-only"> (assists per game)</span></th><th scope="col">Win Score</th><th scope="col">Efficiency</th><th scope="col">NBA PER</th><th scope="col" class="main">WNBA PER</th></tr></thead><tbody>' + trs + "</tbody></table></div>" +
       (Data.teamByCode(row.Team) ? '<p class="legend"><a href="team.html?team=' + row.Team + "&season=" + current + '">See the full ' + esc(Data.teamName(row.Team)) + " roster for " + current + "</a></p>" : "") + "</section>";
-    var history = new URLSearchParams({ name: row.Player, season: current });
-    window.history.replaceState(null, "", "?" + history.toString());
-    Site.announce(row.Player + ", " + current + " season loaded.");
+    window.history.replaceState(null, "", Data.playerHref(player.id, current));
+    Site.announce(fullName + ", " + current + " season loaded.");
   }
 
   function start() {
@@ -119,16 +141,18 @@
         return Data.loadSeason(y).catch(function () { return null; });
       })).then(function (all) {
         all = all.filter(Boolean);
-        var names = [];
-        all.forEach(function (d) { d.rows.forEach(function (r) { if (names.indexOf(r.Player) === -1) names.push(r.Player); }); });
+        var index = Data.playerIndex(all.map(function (d) { return { season: d.season, rows: d.rows }; }));
+        var found = Data.resolvePlayer(index, wantId, name);
+        if (found.choices) return chooseState(found.choices);
+        if (!found.id) return emptyState(index);
+        var player = index.filter(function (e) { return e.id === found.id; })[0];
         var seasons = all.map(function (d) {
-          var row = Data.findPlayer(d.rows, name);
+          var row = Data.findById(d.rows, found.id);
           return row ? { season: d.season, row: row, data: d, minMP: Data.minMinutes(d.rows, 1) } : null;
         }).filter(Boolean).sort(function (a, b) { return a.season - b.season; });
-        if (!seasons.length) return emptyState(names);
         var cur = seasons[seasons.length - 1].season;
         if (wantSeason && seasons.some(function (s) { return s.season === wantSeason; })) cur = wantSeason;
-        render(seasons, cur, latest.season);
+        render(player, seasons, cur);
       });
     });
   }

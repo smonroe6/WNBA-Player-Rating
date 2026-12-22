@@ -62,7 +62,7 @@
     var partials = rows.filter(function (r) { return r.Partial; }).length;
     $("subtitle").textContent = state.season + " season · " + rows.length + " players" + (partials ? " (" + partials + " with partial seasons)" : "") + (state.season === state.latest ? " · ratings update as games are played" : "");
     $("stats").innerHTML = best
-      ? '<div class="stat"><b>' + fmt(best.WNBAPER) + '</b><span>Top WNBA PER · <a class="tl" href="player.html?name=' + encodeURIComponent(best.Player) + "&season=" + state.season + '">' + esc(best.Player) + "</a>" + (best.Partial ? " (partial season; player page shows the full season)" : "") + "</span></div>"
+      ? '<div class="stat"><b>' + fmt(best.WNBAPER) + '</b><span>Top WNBA PER · <a class="tl" href="' + Data.playerHref(best.PlayerID, state.season) + '">' + esc(best.Player) + "</a>" + (best.Partial ? " (partial season; player page shows the full season)" : "") + "</span></div>"
       : "";
     var seasons = Data.seasonList(state.latest).map(function (y) {
       var on = y === state.season;
@@ -76,7 +76,7 @@
         esc(full + " " + state.season + " roster, sorted by " + LABEL[sort] + ", " + (dir === "asc" ? "ascending" : "descending") + ".") + "</caption>" + headerHTML() + "<tbody>" +
         rows.map(function (r) {
           var low = r.MP < minMP;
-          return "<tr" + (low ? ' class="low"' : "") + '><td class="c-rk">' + (low ? "–" : ++rank) + '</td><td class="c-pl txt"><a href="player.html?name=' + encodeURIComponent(r.Player) + "&season=" + state.season + '">' + esc(r.Player) + "</a>" +
+          return "<tr" + (low ? ' class="low"' : "") + '><td class="c-rk">' + (low ? "–" : ++rank) + '</td><td class="c-pl txt"><a href="' + Data.playerHref(r.PlayerID, state.season) + '">' + esc(r.Player) + "</a>" +
             (r.Partial ? '<span class="partial">partial season · ' + r.MP.toLocaleString("en-US") + " min with " + team.code + "</span>" : "") +
             (low ? '<span class="sr-only"> (under the minimum minutes)</span>' : "") + '</td><td class="txt"><span aria-hidden="true">' + esc(r.Pos) + '</span><span class="sr-only">' + esc(Data.posName(r.Pos)) + "</span></td><td>" + r.G + "</td><td>" + fmt(r.MPG) + "</td><td>" + fmt(r.PPG) + "</td><td>" + fmt(r.RPG) + "</td><td>" + fmt(r.APG) +
             '</td><td class="m">' + fmt(r.WinScore) + '</td><td class="m">' + fmt(r.Efficiency) + '</td><td class="m">' + fmt(r.NBAPER) + '</td><td class="m main">' + fmt(r.WNBAPER) + "</td></tr>";

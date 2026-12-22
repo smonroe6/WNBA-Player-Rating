@@ -65,6 +65,12 @@ test("follows only the first 25 player links, counting repeats", () => {
   assert.deepStrictEqual(f.follow(links.slice(25), "c.html"), []);
 });
 
+test("the player-page limit covers links by ID as well as by name", () => {
+  const f = linkFollower({ base: BASE, maxPlayerLinks: 2 });
+  assert.deepStrictEqual(f.follow(["player.html?id=a01w", "player.html?name=b", "player.html?id=c01w&season=2025", "team.html"], "a.html"),
+    ["player.html?id=a01w", "player.html?name=b", "team.html"]);
+});
+
 test("follows nothing when only the listed pages are wanted, but still records skips", () => {
   const f = linkFollower({ base: BASE, listedOnly: true });
   assert.deepStrictEqual(f.follow(["players.html", "R/x.html"], "index.html"), []);

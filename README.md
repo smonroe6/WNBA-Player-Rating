@@ -23,11 +23,13 @@ Pages: [Teams](https://smonroe6.github.io/WNBA-Player-Rating/team.html) ·
 [Players](https://smonroe6.github.io/WNBA-Player-Rating/players.html) ·
 [How the ratings work](https://smonroe6.github.io/WNBA-Player-Rating/index.html#method).
 Season tables use the format `players.html?season=2025`, team pages `team.html?team=LVA`,
-and player pages `player.html?name=A'ja Wilson`.
+and player pages `player.html?id=wilsoa01w`, where the ID is Basketball-Reference's player ID (the
+`PlayerID` column in the data files).
 
 Links from the earlier version of the site (`visuals/League/2024Metrics.html`,
 `visuals/CurrentSeason/LVA.html`, `visuals/player.html?name=...`) still work: `404.html`
-sends them to the matching new page.
+sends them to the matching new page. Player links by name (`player.html?name=A'ja Wilson`) still
+work too, including names a player has since changed; a name shared by two players lists both.
 
 ---
 

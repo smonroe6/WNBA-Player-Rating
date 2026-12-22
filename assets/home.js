@@ -30,7 +30,7 @@
     var max = top[0][state.metric];
     $("board-body").innerHTML = '<ol class="rows" role="list">' + top.map(function (p, i) {
       var pct = Math.max(4, p[state.metric] / max * 100).toFixed(1);
-      var href = "player.html?name=" + encodeURIComponent(p.Player) + "&season=" + d.season;
+      var href = Data.playerHref(p.PlayerID, d.season);
       return '<li><span class="rk" aria-hidden="true">' + (i + 1) + '</span><div class="nm"><a href="' + href + '">' + esc(p.Player) +
         "</a><small>" + esc(Data.teamName(p.Team)) + " · " + esc(Data.posName(p.Pos)) + '</small><div class="bar" aria-hidden="true"><i style="width:' + pct +
         '%"></i></div></div><span class="val">' + p[state.metric].toFixed(1) + "</span></li>";

@@ -27,7 +27,7 @@ def _prepare(raw: pd.DataFrame) -> pd.DataFrame:
     df = raw[raw["Player"] != "Player"]          # repeated header rows
     df = df.dropna(subset=["Player"]).drop_duplicates()
     # "*" is the source's Hall of Fame marker, not part of the name.
-    df = df.assign(Player=df["Player"].astype(str).str.rstrip("*"))
+    df = df.assign(Player=df["Player"].astype(str).str.replace(r"\s*\*+$", "", regex=True))
     if "PlayerID" in df.columns:                  # never write a player on with a blank ID
         blank = df["PlayerID"].fillna("").astype(str).str.strip() == ""
         if blank.any():

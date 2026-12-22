@@ -7,6 +7,8 @@ import pytest
 
 import clean
 import fetch
+import pipeline
+import write
 
 HEADER = ["Player", "Team", "Pos", "G", "MP", "GS", "FG", "FGA", "FT", "FTA",
           "ORB", "TRB", "AST", "STL", "BLK", "TOV", "PF", "PTS"]
@@ -61,6 +63,19 @@ def test_link_that_is_not_a_player_page_raises(href):
         fetch.parse_raw(_page(_row("Kayla Alexander", href)))
 
 
+def test_bad_page_writes_nothing_and_leaves_existing_files_alone(tmp_path, monkeypatch):
+    for name in ("RAW_DIR", "CLEAN_DIR", "METRICS_DIR", "TEAMS_DIR"):
+        monkeypatch.setattr(write, name, tmp_path / name)
+    write.make_dirs()
+    (tmp_path / "RAW_DIR" / "2026Data.csv").write_text("the stored scrape\n")
+    page = _page(_row("Kayla Alexander", ALEX), _row("Rebecca Allen"))
+    monkeypatch.setattr(fetch, "fetch_html", lambda *a, **k: page)
+    with pytest.raises(RuntimeError, match="Rebecca Allen"):
+        pipeline.main(["--season", "2026"])
+    assert {p.name: p.read_text() for p in tmp_path.rglob("*") if p.is_file()} == {
+        "2026Data.csv": "the stored scrape\n"}
+
+
 def test_values_match_plain_read_html():
     html = _page(_row("Kayla Alexander", ALEX), _header_row(), _row("Rebecca Allen", ALLEN, "TOT"))
     pd.testing.assert_frame_equal(fetch.parse_raw(html).drop(columns="PlayerID"),
@@ -96,9 +111,9 @@ def test_clean_rejects_a_blank_id(cleaner, blank):
 
 @pytest.mark.parametrize("cleaner", [clean.clean, clean.clean_team_rows])
 def test_hall_of_fame_marker_is_not_part_of_the_name(cleaner):
-    raw = fetch.parse_raw(_page(_row("Candace Parker*", ALEX)))
-    assert cleaner(raw)["Player"].tolist() == ["Candace Parker"]
-    assert raw["Player"].tolist() == ["Candace Parker*"]          # the scrape is left as it was
+    raw = fetch.parse_raw(_page(_row("Candace Parker*", ALEX), _row("Rebecca Allen *", ALLEN)))
+    assert cleaner(raw)["Player"].tolist() == ["Candace Parker", "Rebecca Allen"]
+    assert raw["Player"].tolist()[0] == "Candace Parker*"         # the scrape is left as it was
 
 
 REPO = Path(__file__).resolve().parent.parent

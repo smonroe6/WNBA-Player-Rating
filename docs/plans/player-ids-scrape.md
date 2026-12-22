@@ -73,3 +73,5 @@ Geiselsöder was the one known accent drift in `tests/site/data.test.js`, so tha
 **IDs.** All 873 player rows have one. 335 distinct IDs. No name is shared by two IDs, no ID has two names in any season or across seasons, and no (ID, team) pair repeats within a season.
 
 **Open for phase 3 (R9).** "Megan Gustafson" and "Nia Coffey" are no longer in any data file, so an old `player.html?name=` link with either name cannot be resolved from the data. Phase 3 needs a small old-name list, or a decision that these two links may show the not-found page. This starts as soon as this phase's data is merged.
+
+**Also for phase 3.** `PlayerID` is not in `TEXT_COLUMNS` in `assets/site.js`. Every current ID has letters, so nothing is read as a number today; add it when the site starts joining on the ID.

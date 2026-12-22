@@ -25,7 +25,7 @@
 - **R4** Every file the pipeline writes has `PlayerID`.
 - **R5** The pipeline matches players by ID (traded/TOT handling, partial flag, duplicate check).
 - **R6** A test covers two same-named players (one of them traded) and one player with two spellings.
-- **R7** The accent-drift check from #17 (`test_2026_names_match_earlier_spelling`) is replaced by an ID sanity check.
+- **R7** The accent-drift check from #17 (`KNOWN_ACCENT_DRIFT` in `tests/site/data.test.js`) and the Python spelling test `test_2026_names_match_earlier_spelling` are replaced by an ID sanity check.
 - **R8** Site joins and the player page use the ID; names are for display and search only.
 - **R9** Old `player.html?name=` links, including those redirected from the earlier site (`visuals/player.html?name=`), still work.
 - **R10** A name shared by two players leads to a way to pick the right one.
@@ -48,9 +48,9 @@
 | 2 | #47 | [player-ids-pipeline.md](player-ids-pipeline.md) | `feature/player-ids-pipeline` (from phase 1) | R4-R7, R12 (column) | same, plus the R6 test |
 | 3 | #48 | [player-ids-site.md](player-ids-site.md) | `feature/player-ids-site` (from phase 2) | R8-R11, R12 (URL) | same, plus `node --test` and `browser_check.js` |
 
-- [ ] Phase 1 built and reviewed
-- [ ] Phase 2 built and reviewed
-- [ ] Phase 3 built and reviewed
+- [x] Phase 1 built and reviewed
+- [x] Phase 2 built and reviewed
+- [x] Phase 3 built and reviewed
 - [ ] Whole-issue review of `main...feature/player-ids-site`
 
 **Process per phase:** a builder subagent revises its plan (recording changes in it), builds test-first, has its own fresh QA subagent review, fixes, and commits. The main session then reviews the branch. A final fresh subagent reviews the whole issue.

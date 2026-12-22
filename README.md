@@ -253,11 +253,9 @@ requests retry with backoff, and the scraper checks that the expected columns ar
 
 ## ✅ Future Enhancements
 
-- Add per-possession and pace-adjusted stats
-- Compare two players side by side
-- Extend the player page into a career summary (it already charts WNBA PER by season)
-- Enable the scheduled refresh in `.github/workflows/update-metrics.yml` (the cron is currently commented out)
-- Test the site in Safari and Firefox, and with NVDA and TalkBack
+- Add per-possession and pace-adjusted stats ([#34](https://github.com/smonroe6/WNBA-Player-Rating/issues/34))
+- Compare two players side by side ([#7](https://github.com/smonroe6/WNBA-Player-Rating/issues/7))
+- Extend the player page into a career summary (it already charts WNBA PER by season) ([#35](https://github.com/smonroe6/WNBA-Player-Rating/issues/35))
 
 ## Accessibility
 

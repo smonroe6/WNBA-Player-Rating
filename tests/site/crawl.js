@@ -56,7 +56,7 @@ function parseWorkers(argv, cpus) {
   const i = argv.findIndex((a) => a === "--workers" || a.startsWith("--workers="));
   if (i === -1) return Math.max(1, Math.min(4, cpus));
   const value = argv[i] === "--workers" ? argv[i + 1] : undefined;
-  if (!/^[1-9]\d*$/.test(value || "")) throw new Error("--workers needs a whole number, 1 or more (for example: --workers 4)");
+  if (!/^[1-9]\d*$/.test(value || "") || Number(value) > 64) throw new Error("--workers needs a whole number from 1 to 64, after a space (for example: --workers 4)");
   return Number(value);
 }
 

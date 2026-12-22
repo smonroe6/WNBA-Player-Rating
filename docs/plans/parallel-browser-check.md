@@ -43,6 +43,7 @@ A naive 8-browser version checked 169 pages instead of 162: the order pages fini
 - **R9** A real problem on a page is reported the same way with 1 worker and with 4.
 - **R10** Five runs in a row pass on an unchanged site (no flakiness).
 - **R11** The CI browser job finishes in under 3 minutes; a local run takes under 90 seconds on this Mac.
+- **R13** (added after QA) Ctrl-C, a signal or a crash leaves no Chrome running.
 - **R12** CONTRIBUTING.md mentions the option and how long a run takes.
 
 ## Phases
@@ -78,13 +79,17 @@ A naive 8-browser version checked 169 pages instead of 162: the order pages fini
 
 **Result:** five passes at 69.4, 69.5, 70.3, 69.6 and 70.7 s.
 
-### Phase 4: QA, review and pull request (R1 to R12)
+### Phase 4: QA, review and pull request (R1 to R13)
 
-- [ ] A subagent QA tests the script (bad arguments, broken Chrome path, planted faults, interrupted runs, repeat runs).
+- [x] A subagent QA tests the script (bad arguments, broken Chrome path, planted faults, interrupted runs, repeat runs).
 - [ ] Self-review of the diff.
 - [ ] Independent review by a fresh subagent; fix valid findings.
 - [ ] Open an issue for this work (CONTRIBUTING asks for one) and a pull request that closes it. No README line, since it is not a site feature.
 - [ ] Record the CI time on the pull request (R11).
+
+**QA result (2026-12-21):** the queue, checks and output held up. QA found that Ctrl-C or a crash with several browsers left headless Chrome running (reproduced: up to 21 processes; the old script left none). Fixed in `tests/site/browsers.js` with tests; the same repro now leaves none. Also fixed from QA: `--workers` is limited to 64 and the message says to use a space.
+
+Left as they are, because the old script behaves the same: unknown options are ignored, odd `CHECK_PAGES` entries are not trimmed, and `kill -9` leaves Chrome running. Also seen: the order of two error lines within one page can vary between runs.
 
 **Done when:** all checks on the pull request pass and the browser job took under 3 minutes. Merging waits for your go-ahead.
 

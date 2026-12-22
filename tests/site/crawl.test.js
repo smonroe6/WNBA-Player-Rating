@@ -84,3 +84,8 @@ test("worker count rejects anything but a positive whole number", () => {
     assert.throws(() => parseWorkers(argv, 8), /--workers needs a whole number/, argv.join(" "));
   }
 });
+
+test("worker count has an upper limit", () => {
+  assert.strictEqual(parseWorkers(["--workers", "64"], 8), 64);
+  for (const v of ["65", "99999999999"]) assert.throws(() => parseWorkers(["--workers", v], 8), /from 1 to 64/, v);
+});

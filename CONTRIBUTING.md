@@ -24,6 +24,8 @@ Every planned feature or improvement gets an issue (a typo or other tiny fix can
 
 If you aren't sure, open the issue and leave the README alone.
 
+When a feature ships, remove its line from Future Enhancements in the same pull request that closes the issue.
+
 ## Run it locally
 
 You need Python 3.12 and, for the site tests, Node 22. The `data/` folder is already committed, so the site works without running the pipeline.

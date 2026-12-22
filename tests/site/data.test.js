@@ -469,3 +469,29 @@ test("every current name resolves to its own player", () => {
   const ix = index(allSeasons());
   for (const e of ix) assert.deepStrictEqual(D.resolvePlayer(ix, "", e.name), { id: e.id }, e.name);
 });
+
+test("table search finds a player by an old name too", () => {
+  const rows = season(2023);
+  for (const [q, id] of [["Megan Gustafson", "gustame01w"], ["gustafson", "gustame01w"], ["hamzova", "hamzoel01w"]])
+    assert.deepStrictEqual(D.filterRows(season(2026), { query: q }).map((r) => r.PlayerID), [id], q);
+  assert.deepStrictEqual(D.filterRows(rows, { query: "DiLeo" }).map((r) => r.PlayerID), ["gustame01w"]);
+});
+
+test("a row without a player ID is an error, not a silent wrong join", () => {
+  const good = { PlayerID: "a", Player: "A", Team: "X" };
+  for (const bad of [{ Player: "B", Team: "X" }, { PlayerID: "", Player: "B", Team: "X" }]) {
+    for (const join of [D.joinSeason, D.joinStints]) {
+      assert.throws(() => join([bad], [good]), /player ID/);
+      assert.throws(() => join([good], [bad]), /player ID/);
+    }
+  }
+});
+
+test("choices carry the spelling that matched, even from a garbled link", () => {
+  const ix = index([
+    { season: 2025, rows: [row("a", "Jo Núñez"), row("b", "Jo Núñez")] },
+    { season: 2026, rows: [row("a", "Jo Smith")] }
+  ]);
+  assert.strictEqual(D.resolvePlayer(ix, "", "jo nunez").name, "Jo Núñez");
+  assert.strictEqual(D.resolvePlayer(ix, "", Buffer.from("Jo Núñez", "utf8").toString("latin1")).name, "Jo Núñez");
+});

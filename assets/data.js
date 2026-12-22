@@ -97,8 +97,14 @@
     });
   }
 
+  // A file without IDs (say, an old copy in the browser cache) must not join everyone to one player.
+  function requireIds(rows) {
+    if (rows.some(function (r) { return !r.PlayerID; })) throw new Error("A data row has no player ID. Reload the page to get the current files.");
+  }
+
   // Join metric rows with season totals (team, games, minutes) by player ID.
   function joinSeason(metrics, totals) {
+    requireIds(metrics); requireIds(totals);
     var by = Object.create(null);
     totals.forEach(function (t) { by[t.PlayerID] = t; });
     return metrics.map(function (m) { return withTotals(m, by[m.PlayerID] || {}); });
@@ -108,6 +114,7 @@
   // each team, so the key is player ID + team. `Partial` is true for those rows: the
   // stats are only what the player earned with that team.
   function joinStints(metrics, stints) {
+    requireIds(metrics); requireIds(stints);
     var by = {};
     stints.forEach(function (t) { by[t.PlayerID + "\u0000" + t.Team] = t; });
     return metrics.map(function (m) {
@@ -130,6 +137,9 @@
     return String(str).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   }
 
+  // The row's name plus any old names for the same player, for search.
+  function spellings(r) { return [r.Player].concat(hasKey(OLD_NAMES, r.PlayerID) ? OLD_NAMES[r.PlayerID] : []); }
+
   // opts: { team: "LVA" | "all", minMP: number, query: string }
   function filterRows(rows, opts) {
     opts = opts || {};
@@ -137,7 +147,7 @@
     return rows.filter(function (r) {
       if (opts.team && opts.team !== "all" && r.Team !== opts.team) return false;
       if (opts.minMP && r.MP < opts.minMP) return false;
-      if (q && norm(r.Player).indexOf(q) === -1) return false;
+      if (q && !spellings(r).some(function (n) { return norm(n).indexOf(q) !== -1; })) return false;
       return true;
     });
   }
@@ -226,12 +236,15 @@
     } catch (e) { return text; }
   }
 
-  // What a player page URL points to: {id}, {choices: [entry]} for a shared name, or {} if nothing matches.
+  // What a player page URL points to: {id}, {choices: [entry], name} for a shared name, or {} if nothing matches.
   function resolvePlayer(index, id, name) {
     if (index.some(function (e) { return e.id === id; })) return { id: id };
-    var found = idsByName(index, name);
-    if (!found.length) found = idsByName(index, ungarble(String(name || "")));
-    if (found.length > 1) return { choices: found };
+    var asked = String(name || ""), found = idsByName(index, asked);
+    if (!found.length) { asked = ungarble(asked); found = idsByName(index, asked); }
+    if (found.length > 1) {
+      // the spelling in the data, not the casing typed in the address
+      return { choices: found, name: found[0].names.filter(function (n) { return norm(n) === norm(asked); })[0] };
+    }
     return found.length ? { id: found[0].id } : {};
   }
 

@@ -42,9 +42,7 @@
   }
 
   // More than one player has this name: say so and let the reader pick.
-  function chooseState(choices) {
-    // the spelling in the data, not the casing typed in the address
-    var shared = choices[0].names.filter(function (n) { return Data.norm(n) === Data.norm(name); })[0] || choices[0].name;
+  function chooseState(choices, shared) {
     var notes = Data.playerNotes(choices);
     document.title = "Players named " + shared + " | WNBA Player Rating";
     $("page-title").textContent = "More than one player is named “" + shared + "”";
@@ -138,12 +136,16 @@
       var years = Data.seasonList(latest.season);
       return Promise.all(years.map(function (y) {
         if (y === latest.season) return Promise.resolve(latest);
-        return Data.loadSeason(y).catch(function () { return null; });
+        // a season with no file is skipped; any other failure is shown, since a missing season would hide players
+        return Data.loadSeason(y).catch(function (e) {
+          if (/HTTP 404/.test(String(e && e.message))) return null;
+          throw e;
+        });
       })).then(function (all) {
         all = all.filter(Boolean);
         var index = Data.playerIndex(all.map(function (d) { return { season: d.season, rows: d.rows }; }));
         var found = Data.resolvePlayer(index, wantId, name);
-        if (found.choices) return chooseState(found.choices);
+        if (found.choices) return chooseState(found.choices, found.name);
         if (!found.id) return emptyState(index);
         var player = index.filter(function (e) { return e.id === found.id; })[0];
         var seasons = all.map(function (d) {

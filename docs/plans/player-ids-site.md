@@ -66,4 +66,14 @@ Checked against `assets/*.js`, `tests/site/*`, the data files and the history of
 
 ## Verification
 
-`check_repo_files.py` clean; 149 Python tests; `--from-raw` rebuild of 2023-2026 leaves `data/` unchanged; 92 JavaScript tests; `browser_check.js` 166 pages, 0 problems. Also opened by hand-written script in Chrome: player by ID, by name, by an old name, through the redirect, the shared-name chooser (injected data), not-found, players, team and home pages. Not tried with a screen reader or in Safari.
+`check_repo_files.py` clean; 149 Python tests; `--from-raw` rebuild of 2023-2026 leaves `data/` unchanged; 95 JavaScript tests; `browser_check.js` 167 pages, 0 problems. Also opened by hand-written script in Chrome: player by ID, by name, by an old name, through the redirect, the shared-name chooser (injected data), not-found, players, team and home pages. Not tried with a screen reader or in Safari.
+
+## Independent review
+
+A fresh subagent reviewed the branch against R8-R11 and the URL half of R12: all met, no injection found. Its findings, all fixed:
+
+1. `browser_check.js` still passed with `?name=` links broken, because the not-found page repeats the name. Player pages are now checked by title, rewritten address and selected season. Checked by breaking name lookup, the address rewrite and `?season=` in a scratch copy: each now fails.
+2. The players-page search did not find old names. `filterRows` now does. It searches the old-name list, not spellings from other seasons (no player has two in the current data).
+3. A season that failed to load was dropped, so its players looked missing. Only a 404 is skipped now; other failures show the error with "Try again". Checked by hand with 500 and 404 responses.
+4. A CSV without IDs (an old cached copy) joined everyone to one row. The joins now raise an error.
+5. The chooser heading could use the wrong spelling for a garbled link. `resolvePlayer` now returns the spelling that matched.

@@ -39,19 +39,31 @@ function addTwin(csv) {
 // Text that must be on a page (a real player-and-team case, not just "no errors").
 const EXPECT = {
   "player.html?id=wilsoa01w": ["A'ja Wilson"],
-  "player.html?name=A%27ja%20Wilson": ["A'ja Wilson"],
-  "player.html?name=Megan%20Gustafson": ["Megan DiLeo"],   // an old name link
+  "player.html?name=A%27ja%20Wilson&season=2024": ["2024 season ·"],
   [SHARED]: ["More than one player is named", "Choose a player", "Las Vegas Aces · 2023, 2024, 2025, 2026", "Las Vegas Aces · 2026"],
   "team.html?team=PHO&season=2026": ["DeWanna Bonner", "partial season · 1,021 min with PHO"],
   "team.html?team=ATL&season=2026": ["DeWanna Bonner", "partial season · 104 min with ATL"]
 };
 
 // Error pages must say so in the page title too (WCAG 2.4.2), not keep the generic one.
-const TITLE_HAS = { "team.html?team=XXX": "not found", "player.html?name=nobody": "not found", "player.html?id=nobody": "not found", [SHARED]: "players named" };
+const TITLE_HAS = {
+  "player.html?id=wilsoa01w": "a'ja wilson ratings", "player.html?name=A%27ja%20Wilson": "a'ja wilson ratings",
+  "player.html?name=A%27ja%20Wilson&season=2024": "a'ja wilson ratings", "player.html?name=Megan%20Gustafson": "megan dileo ratings",   // an old name link
+  "team.html?team=XXX": "not found", "player.html?name=nobody": "not found", "player.html?id=nobody": "not found", [SHARED]: "players named"
+};
+
+// A player page rewrites its address to the ID and the season shown.
+const ENDS_AT = {
+  "player.html?id=wilsoa01w": /\?id=wilsoa01w&season=\d{4}$/,
+  "player.html?name=A%27ja%20Wilson": /\?id=wilsoa01w&season=\d{4}$/,
+  "player.html?name=A%27ja%20Wilson&season=2024": /\?id=wilsoa01w&season=2024$/,
+  "player.html?name=Megan%20Gustafson": /\?id=gustame01w&season=\d{4}$/
+};
 
 const SEED = [
   "index.html", "players.html", "players.html?season=2024&team=LVA&q=wil", "players.html?q=zzzz",
   "player.html?id=wilsoa01w", "player.html?id=nobody", "player.html?name=Megan%20Gustafson", SHARED,
+  "player.html?name=A%27ja%20Wilson&season=2024",
   "player.html?name=A%27ja%20Wilson", "player.html?name=nobody", "team.html", "team.html?team=LVA",
   "team.html?team=TOR&season=2025", "team.html?team=XXX", "404.html",
   // traded players appear on each team they played for, marked as a partial season
@@ -99,6 +111,7 @@ const SEED = [
     if (!meta.lang) errs.push("no html lang");
     if (rel !== "404.html" && (!meta.desc || !meta.og)) errs.push("missing description or og:title");
     if (TITLE_HAS[rel] && !meta.title.toLowerCase().includes(TITLE_HAS[rel])) errs.push("title should say '" + TITLE_HAS[rel] + "': " + meta.title);
+    if (ENDS_AT[rel] && !ENDS_AT[rel].test(page.url())) errs.push("address not rewritten to the ID and season: " + page.url());
     for (const want of EXPECT[rel] || []) {
       const text = await page.evaluate(() => document.body.innerText);
       if (!text.includes(want)) errs.push("expected text not found: " + want);

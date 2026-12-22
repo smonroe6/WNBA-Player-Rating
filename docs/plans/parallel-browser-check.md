@@ -71,10 +71,12 @@ A naive 8-browser version checked 169 pages instead of 162: the order pages fini
 
 ### Phase 3: timing, stability and docs (R10, R11, R12)
 
-- [ ] Run five times in a row locally and record the times.
-- [ ] Update CONTRIBUTING.md.
+- [x] Run five times in a row locally and record the times.
+- [x] Update CONTRIBUTING.md.
 
 **Done when:** five passes, each under 90 s.
+
+**Result:** five passes at 69.4, 69.5, 70.3, 69.6 and 70.7 s.
 
 ### Phase 4: QA, review and pull request (R1 to R12)
 

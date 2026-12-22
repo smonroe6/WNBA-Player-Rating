@@ -66,6 +66,8 @@ node tests/site/browser_check.js
 
 The browser check looks for Chrome in its macOS location. On Linux or Windows, add `--chrome "/path/to/chrome"`.
 
+It checks about 160 pages in four browsers at once and takes a little over a minute on a recent Mac. `--workers N` changes the number; `--workers 1` checks one page at a time, which is easier to follow when something goes wrong.
+
 The browser check also covers accessibility: it fails on missing keyboard focus rings, click targets under 24 pixels, faint form field borders, and pages that scroll sideways at 320 pixels wide. If you change the look of the site, try it with the keyboard and at 200% zoom too. [docs/accessibility-testing.md](docs/accessibility-testing.md) has a short screen reader script.
 
 CI also rebuilds 2023 to 2026 from the raw files and fails if anything in `data/` changes. If your change to the pipeline is meant to change the numbers, commit the regenerated files with it.

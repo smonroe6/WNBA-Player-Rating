@@ -264,6 +264,7 @@ requests retry with backoff, and the scraper checks that the expected columns ar
 - Add per-possession and pace-adjusted stats ([#34](https://github.com/smonroe6/WNBA-Player-Rating/issues/34))
 - Compare two players side by side ([#7](https://github.com/smonroe6/WNBA-Player-Rating/issues/7))
 - Extend the player page into a career summary with career totals (it already has a season-by-season table and a WNBA PER chart) ([#35](https://github.com/smonroe6/WNBA-Player-Rating/issues/35))
+- See how each rating changes as a player's stats change ("what if") ([#60](https://github.com/smonroe6/WNBA-Player-Rating/issues/60))
 
 ## Accessibility
 

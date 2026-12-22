@@ -13,6 +13,19 @@ By taking part you agree to follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 Issues labeled `good first issue` are a decent place to start.
 
+## Tracking ideas and improvements
+
+Every planned feature or improvement gets an issue (a typo or other tiny fix can go straight to a pull request). Whether it also goes under [Future Enhancements](README.md#-future-enhancements) in the README depends on whether it is a new feature for people using the site.
+
+| Kind of work | Examples | Open an issue | Add to the README |
+|---|---|---|---|
+| Something new for people using the site | a new page, graph, stat or way to compare players | Yes | Yes, one line linking the issue |
+| Everything else | code cleanup, data structure, testing, automation, accessibility, bugs, polish to existing pages | Yes | No |
+
+If you aren't sure, open the issue and leave the README alone.
+
+When a feature ships, remove its line from Future Enhancements in the same pull request that closes the issue.
+
 ## Run it locally
 
 You need Python 3.12 and, for the site tests, Node 22. The `data/` folder is already committed, so the site works without running the pipeline.

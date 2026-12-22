@@ -1,15 +1,15 @@
-Player,Pos,G,MP,WinScore,Efficiency,NBAPER,WNBAPER
-Ariel Atkins,G,42,1128,2.988,9.405,9.979,9.797
-Cameron Brink,F,31,595,4.177,9.839,15.041,14.463
-Rae Burrell,G-F,43,1240,3.267,11.14,13.213,17.192
-Emma Cannon,F,18,136,1.111,3.5,11.879,7.539
-Sania Feagin,F,3,10,-0.167,0.667,-1.433,-13.551
-Chance Gray,G,40,459,1.0,3.05,7.193,7.527
-Dearica Hamby,F,42,1204,8.643,17.429,18.238,20.701
-Tonie Morgan,G,12,197,2.125,6.667,11.647,12.249
-Nneka Ogwumike,F,43,1328,11.942,21.907,20.526,26.534
-Jihyun Park,G,36,330,0.833,2.5,7.264,5.533
-Alissa Pili,F,5,40,0.7,2.4,4.817,2.621
-Shyanne Sellers,G,2,21,-0.5,1.5,1.007,-4.318
-Erica Wheeler,G,43,1124,2.395,9.93,10.178,11.069
-Laura Ziegler,F,3,29,1.0,3.333,9.583,6.528
+Player,PlayerID,Pos,G,MP,WinScore,Efficiency,NBAPER,WNBAPER
+Ariel Atkins,atkinar01w,G,42,1128,2.988,9.405,9.979,9.797
+Cameron Brink,brinkca01w,F,31,595,4.177,9.839,15.041,14.463
+Rae Burrell,burrera01w,G-F,43,1240,3.267,11.14,13.213,17.192
+Emma Cannon,cannoem01w,F,18,136,1.111,3.5,11.879,7.539
+Sania Feagin,feagisa01w,F,3,10,-0.167,0.667,-1.433,-13.551
+Chance Gray,graych02w,G,40,459,1.0,3.05,7.193,7.527
+Dearica Hamby,hambyde01w,F,42,1204,8.643,17.429,18.238,20.701
+Tonie Morgan,morgato01w,G,12,197,2.125,6.667,11.647,12.249
+Nneka Ogwumike,ogwumnn01w,F,43,1328,11.942,21.907,20.526,26.534
+Jihyun Park,parkji02w,G,36,330,0.833,2.5,7.264,5.533
+Alissa Pili,pilial01w,F,5,40,0.7,2.4,4.817,2.621
+Shyanne Sellers,sellesh01w,G,2,21,-0.5,1.5,1.007,-4.318
+Erica Wheeler,wheeler01w,G,43,1124,2.395,9.93,10.178,11.069
+Laura Ziegler,zieglla01w,F,3,29,1.0,3.333,9.583,6.528

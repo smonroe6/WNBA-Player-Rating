@@ -1,15 +1,15 @@
-Player,Pos,G,MP,WinScore,Efficiency,NBAPER,WNBAPER
-Nell Angloma,F,40,504,0.925,3.975,8.884,7.421
-Raegan Beers,F,38,479,2.25,5.947,11.542,6.768
-Kennedy Burke,G-F,37,881,3.514,8.054,11.65,14.341
-Aaliyah Edwards,F,30,618,4.433,10.933,15.552,18.175
-Brittney Griner,C,18,455,6.528,14.222,18.541,22.491
-Ashlon Jackson,G,19,261,1.211,3.211,6.458,7.999
-Gianna Kneepkens,G,36,367,0.792,3.306,8.482,7.088
-Leïla Lacan,G,30,840,2.15,10.433,11.345,13.472
-Charlisse Leger-Walker,G,44,1041,2.08,7.864,8.408,8.976
-Rayah Marshall,C-F,6,35,0.833,2.0,10.936,10.163
-Diamond Miller,F,43,975,0.756,6.884,7.687,7.055
-Olivia Nelson-Ododa,C,33,700,6.424,12.818,17.373,17.587
-Saniya Rivers,G,38,856,1.303,6.289,8.24,10.37
-Hailey Van Lith,G,22,349,1.705,5.727,10.103,12.421
+Player,PlayerID,Pos,G,MP,WinScore,Efficiency,NBAPER,WNBAPER
+Nell Angloma,anglone01w,F,40,504,0.925,3.975,8.884,7.421
+Raegan Beers,beersra01w,F,38,479,2.25,5.947,11.542,6.768
+Kennedy Burke,burkeke01w,G-F,37,881,3.514,8.054,11.65,14.341
+Aaliyah Edwards,edwaraa01w,F,30,618,4.433,10.933,15.552,18.175
+Brittney Griner,grinebr01w,C,18,455,6.528,14.222,18.541,22.491
+Ashlon Jackson,jacksas01w,G,19,261,1.211,3.211,6.458,7.999
+Gianna Kneepkens,kneepgi01w,G,36,367,0.792,3.306,8.482,7.088
+Leïla Lacan,lacanle01w,G,30,840,2.15,10.433,11.345,13.472
+Charlisse Leger-Walker,legerch01w,G,44,1041,2.08,7.864,8.408,8.976
+Rayah Marshall,marshra02w,C-F,6,35,0.833,2.0,10.936,10.163
+Diamond Miller,milledi03w,F,43,975,0.756,6.884,7.687,7.055
+Olivia Nelson-Ododa,nelsool01w,C,33,700,6.424,12.818,17.373,17.587
+Saniya Rivers,riversa01w,G,38,856,1.303,6.289,8.24,10.37
+Hailey Van Lith,vanliha01w,G,22,349,1.705,5.727,10.103,12.421

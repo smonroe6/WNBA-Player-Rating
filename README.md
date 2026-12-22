@@ -35,7 +35,7 @@ sends them to the matching new page.
 
 ```
 📁 data/
- ├── Raw/        → Unmodified data scraped from Basketball-Reference
+ ├── Raw/        → Data scraped from Basketball-Reference, plus a PlayerID column
  ├── Cleaned/    → One row per player ("TOT" row when traded), plus {year}TeamData.csv with one row
                    per player per team (traded players split by team)
  └── Metrics/    → Final metrics by player and year (2023–present), {year}TeamMetrics.csv for the
@@ -212,9 +212,15 @@ Pull requests to `main` run all of these automatically (`.github/workflows/pr-ch
 ## How the data files are written
 
 **Which files each season gets.** For every season the pipeline writes `data/Raw/{Y}Data.csv`
-(unmodified scrape), `data/Cleaned/{Y}Data.csv` (one row per player) and `data/Cleaned/{Y}TeamData.csv`
+(the scrape, with `PlayerID` added), `data/Cleaned/{Y}Data.csv` (one row per player) and `data/Cleaned/{Y}TeamData.csv`
 (one row per player per team), `data/Metrics/{Y}Metrics.csv` and `data/Metrics/{Y}TeamMetrics.csv`,
 and, for the newest season only, the `data/Metrics/CurrentSeasonTeams/` files. `AllPlayersMetrics.csv` combines every season found in `data/Metrics`.
+
+**Player IDs.** Every CSV file has a `PlayerID` column right after `Player`. It is Basketball-Reference's
+ID, taken from the link to the player's page (`/wnba/players/a/alexaka01w.html` gives `alexaka01w`).
+The pipeline matches players on it, so two players with the same name stay separate, and one player
+spelled two ways stays one. If you join these files yourself, match on `PlayerID`, not `Player`.
+`data/Raw` is otherwise the values as the page has them.
 
 **Downloading.** Pages are cached in `data/.cache` for 30 minutes (`--refresh` bypasses the cache),
 requests retry with backoff, and the scraper checks that the expected columns are present.

@@ -1,12 +1,12 @@
-Player,Pos,G,MP,WinScore,Efficiency,NBAPER,WNBAPER
-Isobel Borlase,G,44,572,1.295,4.477,9.451,10.625
-Jordin Canada,G,43,1338,6.279,16.0,15.394,16.409
-Allisha Gray,G,44,1434,5.932,16.523,17.029,20.026
-Naz Hillmon,F,43,1236,4.826,10.302,10.55,12.142
-Rhyne Howard,G,43,1472,7.302,17.233,17.204,20.29
-Brionna Jones,F,9,152,6.278,12.111,20.909,21.328
-Sika Koné,F,35,174,0.2,1.514,5.987,2.383
-Indya Nivar,G,23,68,0.457,1.087,7.77,3.919
-Madina Okot,C,42,382,2.917,6.238,18.355,19.51
-Te-Hina PaoPao,G,35,405,0.529,3.143,7.329,7.964
-Angel Reese,F,43,1335,11.105,21.186,19.905,22.006
+Player,PlayerID,Pos,G,MP,WinScore,Efficiency,NBAPER,WNBAPER
+Isobel Borlase,borlais01w,G,44,572,1.295,4.477,9.451,10.625
+Jordin Canada,canadjo01w,G,43,1338,6.279,16.0,15.394,16.409
+Allisha Gray,grayal01w,G,44,1434,5.932,16.523,17.029,20.026
+Naz Hillmon,hillmna01w,F,43,1236,4.826,10.302,10.55,12.142
+Rhyne Howard,howarrh01w,G,43,1472,7.302,17.233,17.204,20.29
+Brionna Jones,jonesbr01w,F,9,152,6.278,12.111,20.909,21.328
+Sika Koné,konesi01w,F,35,174,0.2,1.514,5.987,2.383
+Indya Nivar,nivarin01w,G,23,68,0.457,1.087,7.77,3.919
+Madina Okot,okotma01w,C,42,382,2.917,6.238,18.355,19.51
+Te-Hina PaoPao,paopate01w,G,35,405,0.529,3.143,7.329,7.964
+Angel Reese,reesean01w,F,43,1335,11.105,21.186,19.905,22.006

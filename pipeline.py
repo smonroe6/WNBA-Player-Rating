@@ -7,13 +7,14 @@
     python pipeline.py --season 2026 --min-minutes 100
 
 Writes, for each season:
-    data/Raw/{Y}Data.csv                      unmodified scrape
+    data/Raw/{Y}Data.csv                      the scrape, plus PlayerID from the page links
     data/Cleaned/{Y}Data.csv                  one row per player, DRB added
     data/Metrics/{Y}Metrics.csv               metrics without team
     data/Cleaned/{Y}TeamData.csv              one row per player per team (traded players split)
     data/Metrics/{Y}TeamMetrics.csv           metrics for those team rows (team pages use these)
     data/Metrics/CurrentSeasonTeams/{Y}Metrics.csv and {TEAM}.csv   (highest known season only; stale files pruned)
 and data/Metrics/AllPlayersMetrics.csv combining every season found on disk.
+Every file has PlayerID (Basketball-Reference's) after Player; players are matched on it.
 """
 from __future__ import annotations
 
@@ -57,7 +58,7 @@ def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: flo
     write.write_cleaned(season, cleaned)
 
     scored = add_metrics(cleaned, min_minutes=min_minutes)
-    scored = scored[["Player", "Team", "Pos", *CONTEXT_COLUMNS, *METRIC_COLUMNS]]
+    scored = scored[["Player", "PlayerID", "Team", "Pos", *CONTEXT_COLUMNS, *METRIC_COLUMNS]]
     print(f"  {len(scored)} players scored")
 
     # Per-team rows (traded players split by team), kept alongside the files above.
@@ -66,7 +67,7 @@ def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: flo
     # Always min_minutes=0: --min-minutes filters the whole-season file, but a roster
     # page needs every team row (the site mutes small samples itself).
     team_scored = add_metrics(team_rows, min_minutes=0)[
-        ["Player", "Team", "Pos", *CONTEXT_COLUMNS, *METRIC_COLUMNS]]
+        ["Player", "PlayerID", "Team", "Pos", *CONTEXT_COLUMNS, *METRIC_COLUMNS]]
     print(f"  {len(team_scored)} player-team rows scored")
     _log_zero_minutes(team_scored)
     return scored, team_scored

@@ -1,15 +1,15 @@
-Player,Pos,G,MP,WinScore,Efficiency,NBAPER,WNBAPER
-Monique Billings,F,43,805,5.326,9.512,15.319,14.692
-Aliyah Boston,C-F,40,1083,10.462,20.125,22.114,25.897
-Caitlin Clark,G,40,1244,6.588,21.325,20.342,24.186
-Sophie Cunningham,G,43,956,3.558,8.047,10.81,10.94
-Damiris Dantas,C-F,12,98,0.542,2.833,6.643,2.297
-Bree Hall,G,5,27,1.6,2.6,16.233,24.366
-Tyasha Harris,G,39,532,1.821,4.923,10.787,11.487
-Myisha Hines-Allen,F,38,527,2.724,5.921,9.248,7.489
-Lexie Hull,G,44,819,2.375,6.068,8.05,6.157
-Raven Johnson,G,39,425,1.231,3.744,8.531,9.018
-Kelsey Mitchell,G,44,1430,6.5,19.455,21.427,27.351
-Ugonne Onyiah,F-C,2,13,0.5,1.0,1.83,1.025
-Mercedes Russell,C,7,68,0.786,2.429,5.485,-0.96
-Makayla Timpson,F-C,43,820,5.616,9.093,14.062,14.149
+Player,PlayerID,Pos,G,MP,WinScore,Efficiency,NBAPER,WNBAPER
+Monique Billings,billimo01w,F,43,805,5.326,9.512,15.319,14.692
+Aliyah Boston,bostoal01w,C-F,40,1083,10.462,20.125,22.114,25.897
+Caitlin Clark,clarkca02w,G,40,1244,6.588,21.325,20.342,24.186
+Sophie Cunningham,cunniso01w,G,43,956,3.558,8.047,10.81,10.94
+Damiris Dantas,dantada01w,C-F,12,98,0.542,2.833,6.643,2.297
+Bree Hall,hallbr01w,G,5,27,1.6,2.6,16.233,24.366
+Tyasha Harris,harrity01w,G,39,532,1.821,4.923,10.787,11.487
+Myisha Hines-Allen,hinesmy01w,F,38,527,2.724,5.921,9.248,7.489
+Lexie Hull,hullle01w,G,44,819,2.375,6.068,8.05,6.157
+Raven Johnson,johnsra04w,G,39,425,1.231,3.744,8.531,9.018
+Kelsey Mitchell,mitchke01w,G,44,1430,6.5,19.455,21.427,27.351
+Ugonne Onyiah,onyiaug01w,F-C,2,13,0.5,1.0,1.83,1.025
+Mercedes Russell,russeme01w,C,7,68,0.786,2.429,5.485,-0.96
+Makayla Timpson,timpsma01w,F-C,43,820,5.616,9.093,14.062,14.149

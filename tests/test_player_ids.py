@@ -200,6 +200,46 @@ def test_raw_without_player_id_is_rejected(cleaner):
         cleaner(_same_names_raw().drop(columns="PlayerID"))
 
 
+@pytest.fixture
+def sandbox(tmp_path, monkeypatch):
+    for name, sub in (("RAW_DIR", "Raw"), ("CLEAN_DIR", "Cleaned"), ("METRICS_DIR", "Metrics"),
+                      ("TEAMS_DIR", "Metrics/CurrentSeasonTeams")):
+        monkeypatch.setattr(write, name, tmp_path / sub)
+    write.make_dirs()
+    return tmp_path
+
+
+def test_from_raw_without_player_id_names_the_season_and_writes_nothing(sandbox):
+    _same_names_raw().drop(columns="PlayerID").to_csv(sandbox / "Raw/2025Data.csv", index=False)
+    with pytest.raises(ValueError, match=r"2025.*PlayerID"):
+        pipeline.main(["--season", "2025", "--from-raw"])
+    assert [p.name for p in sandbox.rglob("*") if p.is_file()] == ["2025Data.csv"]
+
+
+def test_every_written_file_has_an_id_on_every_row(sandbox):
+    _same_names_raw().to_csv(sandbox / "Raw/2026Data.csv", index=False)
+    assert pipeline.main(["--season", "2026", "--from-raw"]) == 0
+    written = {p.relative_to(sandbox).as_posix(): pd.read_csv(p) for p in sandbox.rglob("*.csv")}
+    assert {"Cleaned/2026Data.csv", "Cleaned/2026TeamData.csv", "Metrics/2026Metrics.csv",
+            "Metrics/2026TeamMetrics.csv", "Metrics/AllPlayersMetrics.csv",
+            "Metrics/CurrentSeasonTeams/2026Metrics.csv",
+            "Metrics/CurrentSeasonTeams/DAL.csv"} <= set(written)
+    for name, df in written.items():
+        assert df.columns.tolist()[:2] == ["Player", "PlayerID"], name
+        assert df["PlayerID"].notna().all(), name
+    everyone = written["Metrics/AllPlayersMetrics.csv"]
+    assert sorted(everyone["PlayerID"]) == ["leesa01w", "leesa02w", "nogican01w"]
+
+
+def test_combined_file_refuses_a_season_file_without_ids(sandbox):
+    _same_names_raw().to_csv(sandbox / "Raw/2026Data.csv", index=False)
+    pipeline.main(["--season", "2026", "--from-raw"])
+    path = sandbox / "Metrics/2026Metrics.csv"
+    pd.read_csv(path).drop(columns="PlayerID").to_csv(path, index=False)
+    with pytest.raises(ValueError, match=r"2026Metrics\.csv.*PlayerID"):
+        write.write_combined()
+
+
 def test_no_name_in_the_data_the_site_reads_ends_with_a_marker():
     files = [*(REPO / "data/Cleaned").glob("*.csv"), *(REPO / "data/Metrics").rglob("*.csv")]
     starred = [(f.name, n) for f in files

@@ -26,8 +26,8 @@ Spec: [player-ids.md](player-ids.md). Requirements R4-R7 and the column half of 
 
 **Interfaces:** scored frames are `["Player", "PlayerID", "Team", "Pos", *CONTEXT_COLUMNS, *METRIC_COLUMNS]`; `AllPlayersMetrics.csv` is `Player, PlayerID, Season, Pos, ...`. `write_combined` rejects a season file without `PlayerID`, like it does for missing `G`/`MP`.
 
-- [ ] Failing test: run the pipeline `--from-raw` on the synthetic season in `tmp_path`; every written CSV has `PlayerID` with no blanks, and `AllPlayersMetrics` keeps both Sam Lees.
-- [ ] Re-key `tests/test_team_rows.py` on `PlayerID`. Replace `test_2026_names_match_earlier_spelling` with a sanity check over `data/`: every row of every CSV has a well-formed ID, unique per season in the one-row-per-player files. Remove the JavaScript accent-drift test. The mojibake tests stay.
-- [ ] Implement; rebuild `data/` with `--from-raw`; confirm the only change to each CSV is the added column.
-- [ ] README: say what `PlayerID` is under "How the data files are written".
-- [ ] Tests pass; second rebuild leaves `data/` unchanged; `check_repo_files.py` passes. Commit.
+- [x] Failing test: run the pipeline `--from-raw` on the synthetic season in `tmp_path`; every written CSV has `PlayerID` with no blanks, and `AllPlayersMetrics` keeps both Sam Lees.
+- [x] Re-key `tests/test_team_rows.py` on `PlayerID`. Replace `test_2026_names_match_earlier_spelling` with a sanity check over `data/`: every row of every CSV has a well-formed ID, unique per season in the one-row-per-player files. Remove the JavaScript accent-drift test. The mojibake tests stay.
+- [x] Implement; rebuild `data/` with `--from-raw`; confirm the only change to each CSV is the added column.
+- [x] README: say what `PlayerID` is under "How the data files are written".
+- [x] Tests pass; second rebuild leaves `data/` unchanged; `check_repo_files.py` passes. Commit.

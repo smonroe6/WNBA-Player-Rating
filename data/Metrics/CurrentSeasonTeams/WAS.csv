@@ -1,15 +1,15 @@
-Player,Pos,G,MP,WinScore,Efficiency,NBAPER,WNBAPER
-Georgia Amoore,G,44,1014,0.591,6.091,6.382,6.061
-Shakira Austin,C,43,1265,9.826,18.884,18.834,23.481
-Lauren Betts,C,44,777,5.193,8.955,15.533,17.722
-Sonia Citron,G,40,1319,7.05,17.35,17.443,20.229
-Angela Dugalić,F,38,331,1.75,3.579,9.967,10.399
-Alicia Flórez,G,35,423,0.486,3.486,6.67,5.993
-Rori Harmon,G,15,76,0.067,1.267,2.384,-1.942
-Kiki Iriafen,F,41,1154,9.195,18.024,18.108,20.803
-Darianna Littlepage-Buggs,G-F,4,7,0.75,1.25,24.073,33.945
-Cotie McMahon,G,42,822,2.214,6.548,8.791,8.728
-Lucy Olsen,G,22,145,0.455,2.273,9.053,8.725
-Michaela Onyenwere,F,40,993,2.2,7.875,9.592,9.781
-Cassandre Prosper,G,38,364,-0.776,1.053,1.183,-2.023
-Ally Wilson,G,4,58,-0.25,2.0,3.768,2.183
+Player,PlayerID,Pos,G,MP,WinScore,Efficiency,NBAPER,WNBAPER
+Georgia Amoore,amoorge01w,G,44,1014,0.591,6.091,6.382,6.061
+Shakira Austin,austish01w,C,43,1265,9.826,18.884,18.834,23.481
+Lauren Betts,bettsla01w,C,44,777,5.193,8.955,15.533,17.722
+Sonia Citron,citroso01w,G,40,1319,7.05,17.35,17.443,20.229
+Angela Dugalić,dugalan01w,F,38,331,1.75,3.579,9.967,10.399
+Alicia Flórez,floreal01w,G,35,423,0.486,3.486,6.67,5.993
+Rori Harmon,harmoro01w,G,15,76,0.067,1.267,2.384,-1.942
+Kiki Iriafen,iriafki01w,F,41,1154,9.195,18.024,18.108,20.803
+Darianna Littlepage-Buggs,littlda02w,G-F,4,7,0.75,1.25,24.073,33.945
+Cotie McMahon,mcmahco01w,G,42,822,2.214,6.548,8.791,8.728
+Lucy Olsen,olsenlu01w,G,22,145,0.455,2.273,9.053,8.725
+Michaela Onyenwere,onyenmi01w,F,40,993,2.2,7.875,9.592,9.781
+Cassandre Prosper,prospca01w,G,38,364,-0.776,1.053,1.183,-2.023
+Ally Wilson,wilsoal01w,G,4,58,-0.25,2.0,3.768,2.183

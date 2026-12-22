@@ -41,25 +41,29 @@ Checked against `assets/*.js`, `tests/site/*`, the data files and the history of
 - `sortRows` breaks ties on name, then ID.
 - `OLD_NAMES` (see change 1).
 
-- [ ] Failing tests for each, including: two `Sam Lee` IDs join to their own totals; `resolvePlayer` with a valid id, unknown id plus good name, shared name (two choices), one player with two spellings (one id), nothing.
-- [ ] Implement, test, commit.
+- [x] Failing tests for each, including: two `Sam Lee` IDs join to their own totals; `resolvePlayer` with a valid id, unknown id plus good name, shared name (two choices), one player with two spellings (one id), nothing.
+- [x] Implement, test, commit.
 
 ## Task 2: pages
 
 **Files:** modify `assets/player.js`, `assets/players.js`, `assets/team.js`, `assets/home.js`, `assets/site.css` (only if needed), `README.md`.
 
-- [ ] Every player link is built with `Data.playerHref`.
-- [ ] `player.js`: resolve `?id=` / `?name=`; on success replace the URL with `?id=&season=`; on several matches show a list of links to each (heading names the shared name, each entry shows team and seasons, page title and announcement say so); otherwise the not-found page with suggestions.
-- [ ] `crawl.js`: the player-page limit covers `?id=` links, with a test.
-- [ ] Old names and garbled names resolve; a test covers each row of the table above, through `legacy.js` too.
-- [ ] `legacy.js` still maps `visuals/player.html?name=` to `player.html?name=`; keep its tests.
-- [ ] README: player URL becomes `player.html?id=wilsoa01w`; say old `?name=` links still work.
-- [ ] `node --test tests/site/*.test.js` passes. Commit.
+- [x] Every player link is built with `Data.playerHref`.
+- [x] `player.js`: resolve `?id=` / `?name=`; on success replace the URL with `?id=&season=`; on several matches show a list of links to each (heading names the shared name, each entry shows team and seasons, page title and announcement say so); otherwise the not-found page with suggestions.
+- [x] `crawl.js`: the player-page limit covers `?id=` links, with a test.
+- [x] Old names and garbled names resolve; a test covers each row of the table above, through `legacy.js` too.
+- [x] `legacy.js` still maps `visuals/player.html?name=` to `player.html?name=`; keep its tests.
+- [x] README: player URL becomes `player.html?id=wilsoa01w`; say old `?name=` links still work.
+- [x] `node --test tests/site/*.test.js` passes. Commit.
 
 ## Task 3: browser checks
 
 **Files:** modify `tests/site/browser_check.js`.
 
-- [ ] Add seeds: `player.html?id=<A'ja Wilson's ID>`, `player.html?id=nobody` (title says not found), and keep the `?name=` seeds; expect the player's name on both the `id` and `name` pages.
-- [ ] The real data has no shared name, so for one seed page intercept the CSV requests and add a second player with an existing name; expect the chooser, and run the same axe, focus and reflow checks on it.
-- [ ] `node tests/site/browser_check.js` passes (needs `npm ci`). Commit.
+- [x] Add seeds: `player.html?id=<A'ja Wilson's ID>`, `player.html?id=nobody` (title says not found), and keep the `?name=` seeds; expect the player's name on both the `id` and `name` pages.
+- [x] The real data has no shared name, so for one seed page intercept the CSV requests and add a second player with an existing name; expect the chooser, and run the same axe, focus and reflow checks on it.
+- [x] `node tests/site/browser_check.js` passes (needs `npm ci`). Commit.
+
+## Verification
+
+`check_repo_files.py` clean; 149 Python tests; `--from-raw` rebuild of 2023-2026 leaves `data/` unchanged; 92 JavaScript tests; `browser_check.js` 166 pages, 0 problems. Also opened by hand-written script in Chrome: player by ID, by name, by an old name, through the redirect, the shared-name chooser (injected data), not-found, players, team and home pages. Not tried with a screen reader or in Safari.

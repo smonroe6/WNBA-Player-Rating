@@ -122,6 +122,9 @@ def write_combined() -> None:
         if missing:
             raise ValueError(f"{path.name} has no {' or '.join(missing)} column; rebuild that "
                              f"season (python pipeline.py --season {path.name[:4]} --from-raw)")
+        if (df["PlayerID"].fillna("").astype(str).str.strip() == "").any():
+            raise ValueError(f"{path.name} has a blank PlayerID; rebuild that season "
+                             f"(python pipeline.py --season {path.name[:4]} --from-raw)")
         frames.append(df.assign(Season=int(path.name[:4])))
     combined = pd.concat(frames)
     combined[["Player", "PlayerID", "Season", "Pos", *CONTEXT_COLUMNS, *METRIC_COLUMNS]].to_csv(

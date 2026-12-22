@@ -31,3 +31,11 @@ Spec: [player-ids.md](player-ids.md). Requirements R4-R7 and the column half of 
 - [x] Implement; rebuild `data/` with `--from-raw`; confirm the only change to each CSV is the added column.
 - [x] README: say what `PlayerID` is under "How the data files are written".
 - [x] Tests pass; second rebuild leaves `data/` unchanged; `check_repo_files.py` passes. Commit.
+
+## Independent review
+
+A fresh reviewer found R4-R7 and the column part of R12 met, with no functional or security bugs. Fixed: the data check now also verifies that each ID is on the right name in every derived file; `write_combined` rejects a blank ID, not only a missing column. Left as they are:
+
+- A multi-season `--from-raw` run stops at the first bad raw file, after writing earlier seasons (as any per-season error already does).
+- The blank-ID error for a raw file does not name the season; the `[season]` line printed just above it does.
+- The zero-minutes log line shows name and team only.

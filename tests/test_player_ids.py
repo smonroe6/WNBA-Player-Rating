@@ -240,6 +240,18 @@ def test_combined_file_refuses_a_season_file_without_ids(sandbox):
         write.write_combined()
 
 
+@pytest.mark.parametrize("blank", ["", "  "])
+def test_combined_file_refuses_a_blank_id(sandbox, blank):
+    _same_names_raw().to_csv(sandbox / "Raw/2026Data.csv", index=False)
+    pipeline.main(["--season", "2026", "--from-raw"])
+    path = sandbox / "Metrics/2026Metrics.csv"
+    df = pd.read_csv(path)
+    df.loc[0, "PlayerID"] = blank
+    df.to_csv(path, index=False)
+    with pytest.raises(ValueError, match=r"2026Metrics\.csv.*blank PlayerID"):
+        write.write_combined()
+
+
 def test_no_name_in_the_data_the_site_reads_ends_with_a_marker():
     files = [*(REPO / "data/Cleaned").glob("*.csv"), *(REPO / "data/Metrics").rglob("*.csv")]
     starred = [(f.name, n) for f in files

@@ -82,14 +82,16 @@ A naive 8-browser version checked 169 pages instead of 162: the order pages fini
 ### Phase 4: QA, review and pull request (R1 to R13)
 
 - [x] A subagent QA tests the script (bad arguments, broken Chrome path, planted faults, interrupted runs, repeat runs).
-- [ ] Self-review of the diff.
-- [ ] Independent review by a fresh subagent; fix valid findings.
+- [x] Self-review of the diff.
+- [x] Independent review by a fresh subagent; fix valid findings.
 - [ ] Open an issue for this work (CONTRIBUTING asks for one) and a pull request that closes it. No README line, since it is not a site feature.
 - [ ] Record the CI time on the pull request (R11).
 
 **QA result (2026-12-21):** the queue, checks and output held up. QA found that Ctrl-C or a crash with several browsers left headless Chrome running (reproduced: up to 21 processes; the old script left none). Fixed in `tests/site/browsers.js` with tests; the same repro now leaves none. Also fixed from QA: `--workers` is limited to 64 and the message says to use a space.
 
 Left as they are, because the old script behaves the same: unknown options are ignored, odd `CHECK_PAGES` entries are not trimmed, and `kill -9` leaves Chrome running. Also seen: the order of two error lines within one page can vary between runs.
+
+**Review result (2026-12-21):** R1 to R12 met (CI timing still to come), R13 partly met: a second Ctrl-C during startup left Chrome running, SIGTERM and SIGHUP still used Puppeteer's handling, and exited browsers were signalled again. All three fixed with tests. Checked with real Chrome: SIGINT, SIGTERM and SIGHUP at five points in a run, once and twice, 4 and 8 workers, left no Chrome or temporary profiles. Output still matches the old script line for line, 71 s.
 
 **Done when:** all checks on the pull request pass and the browser job took under 3 minutes. Merging waits for your go-ahead.
 

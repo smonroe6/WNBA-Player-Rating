@@ -1,22 +1,23 @@
 /* Starts the browsers for browser_check.js and makes sure none are left running, however the run ends.
  *
- * Puppeteer's own Ctrl-C and exit handling skips some browsers when there are several (it edits the
- * list of exit listeners while walking it), so launch with handleSIGINT: false and let this do it.
+ * Puppeteer's own signal and exit handling skips some browsers when there are several (it edits its
+ * list of listeners while walking it), so launch with handleSIGINT, handleSIGTERM and handleSIGHUP
+ * all false and let this do it.
  */
 
 // SIGKILL for the browser and its helper processes: on Mac and Linux puppeteer starts each browser in its own process group.
-function killBrowser(browser) {
+function killBrowser(browser, send = process.kill.bind(process), platform = process.platform) {
   const child = browser.process();
-  if (!child || !child.pid) return;
+  if (!child || !child.pid || child.exitCode !== null || child.signalCode !== null) return;   // already gone
   try {
-    if (process.platform === "win32") child.kill("SIGKILL");
-    else process.kill(-child.pid, "SIGKILL");
+    if (platform === "win32") child.kill("SIGKILL");
+    else send(-child.pid, "SIGKILL");
   } catch (e) {
     if (e.code !== "ESRCH") console.error(e);   // ESRCH: already gone
   }
 }
 
-function startBrowsers({ count, launch, kill = killBrowser, proc = process, log = console.error }) {
+function startBrowsers({ count, launch, kill = (b) => killBrowser(b), proc = process, log = console.error }) {
   const browsers = [];
   let stopping = false;
   const launches = Array.from({ length: count }, () => launch().then((b) => { browsers.push(b); return b; }));
@@ -32,11 +33,12 @@ function startBrowsers({ count, launch, kill = killBrowser, proc = process, log 
   // first, ahead of puppeteer's listeners: whatever ends the process, nothing is left behind
   proc.prependListener("exit", () => browsers.forEach(kill));
   const stop = (code) => {
-    if (stopping) return proc.exit(code);   // asked twice: don't wait
+    // Asked twice: don't wait for closing, only for launches, since a browser can't be killed until it has started.
+    if (stopping) return settled.then(() => proc.exit(code));
     stopping = true;
     close().then(() => proc.exit(code));
   };
-  proc.on("SIGINT", () => stop(130));
+  for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]]) proc.on(signal, () => stop(code));
   proc.on("uncaughtException", (e) => { log(e); stop(2); });
 
   return { ready, close, stopping: () => stopping };

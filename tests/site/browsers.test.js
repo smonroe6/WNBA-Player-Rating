@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { EventEmitter } = require("node:events");
-const { startBrowsers } = require("./browsers.js");
+const { startBrowsers, killBrowser } = require("./browsers.js");
 
 const tick = () => new Promise((r) => setTimeout(r, 5));
 // Stands in for Node's `process`: records the exit code and runs "exit" listeners, without exiting.
@@ -66,12 +66,48 @@ test("Ctrl-C during startup waits for the launches, closes them all and exits 13
   assert.deepStrictEqual(proc.codes, [130]);
 });
 
-test("a second Ctrl-C does not wait", async () => {
+test("a second Ctrl-C during startup still waits for the launches, so none are missed", async () => {
   const { proc, all } = setup();
   all[0].start(); await tick();
   proc.emit("SIGINT"); proc.emit("SIGINT");
+  await tick();
+  assert.deepStrictEqual(proc.codes, []);
+  all[1].start(); all[2].start(); await tick();
+  assert.strictEqual(proc.codes[0], 130);
+  assert.deepStrictEqual(all.map((x) => x.b.killed), [true, true, true]);
+});
+
+test("a second Ctrl-C does not wait for browsers that are slow to close", async () => {
+  const { proc, all } = setup();
+  all.forEach((x) => { x.b.close = () => new Promise(() => {}); x.start(); });
+  await tick();
+  proc.emit("SIGINT"); await tick();
+  assert.deepStrictEqual(proc.codes, []);
+  proc.emit("SIGINT"); await tick();
   assert.deepStrictEqual(proc.codes, [130]);
-  assert.strictEqual(all[0].b.killed, true);
+  assert.ok(all.every((x) => x.b.killed));
+});
+
+for (const [signal, code] of [["SIGTERM", 143], ["SIGHUP", 129]]) {
+  test(signal + " closes every browser and exits " + code, async () => {
+    const { proc, all } = setup();
+    all.forEach((x) => x.start()); await tick();
+    proc.emit(signal); await tick();
+    assert.ok(all.every((x) => x.b.closed));
+    assert.deepStrictEqual(proc.codes, [code]);
+  });
+}
+
+test("kills the process group of a running browser only", () => {
+  const sent = [];
+  const browser = (state) => ({ process: () => ({ pid: 123, exitCode: null, signalCode: null, kill: () => sent.push("child"), ...state }) });
+  const send = (pid, sig) => sent.push([pid, sig]);
+  killBrowser(browser({ exitCode: 0 }), send, "darwin");
+  killBrowser(browser({ signalCode: "SIGKILL" }), send, "darwin");
+  assert.deepStrictEqual(sent, []);
+  killBrowser(browser({}), send, "darwin");
+  killBrowser(browser({}), send, "win32");
+  assert.deepStrictEqual(sent, [[-123, "SIGKILL"], "child"]);
 });
 
 test("an uncaught crash is reported, closes the browsers and exits 2", async () => {

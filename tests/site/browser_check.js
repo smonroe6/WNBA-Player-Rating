@@ -140,7 +140,7 @@ const SEED = [
     return { rel, errs, title: meta.title, links: meta.links };
   }
 
-  const pool = startBrowsers({ count: workers, launch: () => puppeteer.launch({ executablePath: CHROME, headless: true, handleSIGINT: false, args: ["--no-sandbox"] }) });
+  const pool = startBrowsers({ count: workers, launch: () => puppeteer.launch({ executablePath: CHROME, headless: true, handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false, args: ["--no-sandbox"] }) });
   let report;
   try {
     report = await crawl({ seed: listed || SEED, workers: await pool.ready, visit, linksFrom: (r) => links.follow(r.links, r.rel) });

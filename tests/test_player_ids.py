@@ -1,5 +1,6 @@
 """Issue #46: the scraper keeps Basketball-Reference's player ID from the page links."""
 from io import StringIO
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -91,3 +92,40 @@ def test_clean_rejects_a_blank_id(cleaner, blank):
     raw.loc[1, "PlayerID"] = blank
     with pytest.raises(ValueError, match="Rebecca Allen"):
         cleaner(raw)
+
+
+@pytest.mark.parametrize("cleaner", [clean.clean, clean.clean_team_rows])
+def test_hall_of_fame_marker_is_not_part_of_the_name(cleaner):
+    raw = fetch.parse_raw(_page(_row("Candace Parker*", ALEX)))
+    assert cleaner(raw)["Player"].tolist() == ["Candace Parker"]
+    assert raw["Player"].tolist() == ["Candace Parker*"]          # the scrape is left as it was
+
+
+REPO = Path(__file__).resolve().parent.parent
+
+
+def _player_rows(path: Path) -> pd.DataFrame:
+    df = pd.read_csv(path, dtype=str, keep_default_na=False)
+    return df[df["Player"] != "Player"]                           # repeated header rows
+
+
+@pytest.mark.parametrize("season", [2023, 2024, 2025, 2026])
+def test_committed_raw_files_have_an_id_on_every_player_row(season):
+    rows = _player_rows(REPO / f"data/Raw/{season}Data.csv")
+    assert len(rows) > 100
+    assert rows["PlayerID"].str.fullmatch(r"[a-z0-9.'_-]+").all()
+
+
+def test_one_id_is_one_player_within_a_season():
+    """Across seasons a name may change; within one season it may not."""
+    for season in (2023, 2024, 2025, 2026):
+        rows = _player_rows(REPO / f"data/Raw/{season}Data.csv")
+        assert rows.groupby("PlayerID")["Player"].nunique().max() == 1
+        assert not rows.duplicated(["PlayerID", "Team"]).any()
+
+
+def test_no_name_in_the_data_the_site_reads_ends_with_a_marker():
+    files = [*(REPO / "data/Cleaned").glob("*.csv"), *(REPO / "data/Metrics").rglob("*.csv")]
+    starred = [(f.name, n) for f in files
+               for n in pd.read_csv(f).get("Player", pd.Series(dtype=str)) if str(n).endswith("*")]
+    assert files and not starred

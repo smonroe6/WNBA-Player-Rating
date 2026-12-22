@@ -338,7 +338,7 @@ test("joinStints: a missing stint is a 0-minute row, Partial must be exactly 1, 
 
 // Issue #16: the source site spells some names with accents in one season and without in another.
 const seasonFiles = () => fs.readdirSync("data/Metrics").filter((f) => /^\d{4}Metrics\.csv$/.test(f)).sort();
-const KNOWN_ACCENT_DRIFT = ["luisa geiselsoder"];   // 2025 "Geiselsoder", 2026 "Geiselsöder"
+const KNOWN_ACCENT_DRIFT = [];   // the source now spells "Geiselsöder" the same way in 2025 and 2026 (#46)
 
 test("names that differ only by accents across seasons are all on the known list", () => {
   const spellings = {};

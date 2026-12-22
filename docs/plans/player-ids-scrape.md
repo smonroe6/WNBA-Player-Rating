@@ -31,12 +31,45 @@ Approach: keep the current `pd.read_html` call for the values, so nothing else i
 
 **Files:** `data/**`, this file.
 
-- [ ] Run `.venv/bin/python pipeline.py --season 2023 2024 2025 2026 --refresh` **once** (4 pages from basketball-reference.com, 4 s apart). If it fails on HTTP 429 or 403, stop and report; do not retry in a loop.
-- [ ] Compare each new raw file with `git show main:data/Raw/{Y}Data.csv`, ignoring `PlayerID`: rows added, rows removed, cells changed. Write the result under "Download review" below, including name spelling changes.
-- [ ] Check every player row in all four raw files has an ID, and add `test_committed_raw_files_have_an_id_on_every_player_row`. Also check one ID never maps to two different people, and list any name shared by two IDs.
-- [ ] Tests pass; `--from-raw` rebuild leaves `data/` unchanged; `python check_repo_files.py` passes.
-- [ ] Commit.
+- [x] Run `.venv/bin/python pipeline.py --season 2023 2024 2025 2026 --refresh` **once** (4 pages from basketball-reference.com, 4 s apart). If it fails on HTTP 429 or 403, stop and report; do not retry in a loop.
+- [x] Compare each new raw file with `git show main:data/Raw/{Y}Data.csv`, ignoring `PlayerID`: rows added, rows removed, cells changed. Write the result under "Download review" below, including name spelling changes.
+- [x] Check every player row in all four raw files has an ID, and add `test_committed_raw_files_have_an_id_on_every_player_row`. Also check one ID never maps to two different people, and list any name shared by two IDs.
+- [x] Tests pass; `--from-raw` rebuild leaves `data/` unchanged; `python check_repo_files.py` passes.
+- [x] Commit.
 
 ## Download review
 
-(filled in by task 2)
+Downloaded 2026-12-22, one request per season (2023-2026), all HTTP 200. Each new raw file was compared with `git show main:data/Raw/{Y}Data.csv`, ignoring `PlayerID`, matching rows on (name, team).
+
+| Season | Player rows (before and after) | Cells changed (besides names) | Names changed | Row order |
+|---|---|---|---|---|
+| 2023 | 175 | 5 (`Pos` only) | 4 | changed |
+| 2024 | 183 | 6 (`Pos` only) | 2 | changed |
+| 2025 | 234 | 5 (`Pos` only) | 3 | changed |
+| 2026 | 281 | 0 | 0 | same |
+
+The column list is unchanged in all four files. No player was really added or removed, and no statistic changed. The rating values in every `Metrics` and `TeamMetrics` file are the same as on main; only names, positions and row order differ.
+
+**Positions** (before -> after):
+
+- 2023: Austin C-F -> C, Bonner G-F -> F-G, Boston F-C -> C-F, Milic F -> C, Sabally C -> F
+- 2024: Austin C-F -> C, Bonner G-F -> F-G, Boston F-C -> C-F, Mack F -> F-C, Sabally C -> F, Samuelson F -> G
+- 2025: Austin F-C -> C, Sabally C -> F, Bonner G-F -> F-G (TOT, IND and PHO rows)
+
+**Names.** The source now shows one spelling per player in all four seasons:
+
+| ID | Before | After | Seasons changed |
+|---|---|---|---|
+| `gustame01w` | Megan Gustafson | Megan DiLeo | 2023-2025 (2026 already had it) |
+| `coffeni01w` | Nia Coffey | Nia Brodie | 2023-2025 (2026 already had it) |
+| `geiselu01w` | Luisa Geiselsoder | Luisa Geiselsöder | 2025 |
+| `parkeca01w` | Candace Parker | Candace Parker* | 2023 |
+| `delleel01w` | Elena Delle Donne | Elena Delle Donne* | 2023 |
+
+The `*` is the source's Hall of Fame marker. It stays in `data/Raw/` (the unmodified scrape); `clean` now strips it, so the files the site reads keep the plain names. Test added.
+
+Geiselsöder was the one known accent drift in `tests/site/data.test.js`, so that list is now empty.
+
+**IDs.** All 873 player rows have one. 335 distinct IDs. No name is shared by two IDs, no ID has two names in any season or across seasons, and no (ID, team) pair repeats within a season.
+
+**Open for phase 3 (R9).** "Megan Gustafson" and "Nia Coffey" are no longer in any data file, so an old `player.html?name=` link with either name cannot be resolved from the data. Phase 3 needs a small old-name list, or a decision that these two links may show the not-found page. This starts as soon as this phase's data is merged.

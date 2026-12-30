@@ -42,6 +42,8 @@ const BROKEN = "player.html?id=wilsoa01w&load-error-test", BROKEN_FILE = "data/M
 // The home page, the team page and one players season also get a server error.
 const HOME_BROKEN = "index.html?load-error-test", TEAM_BROKEN = "team.html?team=LVA&season=2024&load-error-test";
 const SEASON_BROKEN = "players.html?season=2024&load-error-test";
+// the home page only asks for the newest season, so that is the file to break
+const NEWEST_FILE = "data/Metrics/" + fs.readdirSync(path.join(ROOT, "data/Metrics")).filter((f) => /^\d{4}Metrics\.csv$/.test(f)).sort().pop();
 
 // The recorded-names file: missing (404) leaves pages working without old names; any other failure is shown.
 const NAMES_FILE = "data/PlayerNames.csv";
@@ -55,7 +57,7 @@ const BAD_NAMES_PLAYER = "player.html?id=wilsoa01w&names-error-test";
 // Pages that are served one failing request on purpose.
 const FAILS = {
   [BROKEN]: { file: BROKEN_FILE, status: 500 },
-  [HOME_BROKEN]: { file: "data/Metrics/2026Metrics.csv", status: 500 },
+  [HOME_BROKEN]: { file: NEWEST_FILE, status: 500 },
   [TEAM_BROKEN]: { file: "data/Metrics/2024TeamMetrics.csv", status: 500 },
   [SEASON_BROKEN]: { file: BROKEN_FILE, status: 500 },
   [NO_NAMES_SEARCH]: { file: NAMES_FILE, status: 404 }, [NO_NAMES_LINK]: { file: NAMES_FILE, status: 404 },

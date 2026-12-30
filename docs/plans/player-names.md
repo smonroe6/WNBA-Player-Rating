@@ -51,7 +51,7 @@ Rejected: a list of past names only (misses the case above unless the players pa
 
 - [x] Phase 1 built, reviewed, findings fixed
 - [x] Phase 2 built, reviewed, findings fixed
-- [ ] Whole-issue check of `main...feature/player-names-site` against R1-R13
+- [x] Whole-issue check of `main...feature/player-names-site` against R1-R13
 - [ ] Independent review of the whole issue, findings fixed
 
 ## Process per phase
@@ -64,3 +64,13 @@ Rejected: a list of past names only (misses the case above unless the players pa
 
 - Python is `.venv/bin/python`. No new dependencies. `metrics.py` does not change.
 - Follow CLAUDE.md and CONTRIBUTING.md. Branches stay local until the reviews are clean; then the #55 PR opens first and the #56 PR after it merges. No merge without an explicit go-ahead.
+
+## Whole-issue check
+
+`main...feature/player-names-site` read against R1-R13: all met. One gap fixed: a run killed mid-save could leave `data/PlayerNames.csv.tmp` for `git add data` to commit, so it is now ignored.
+
+Checked beyond the phases:
+- All six former `OLD_NAMES` entries opened as `visuals/player.html?name=` links in Chrome, served under `/WNBA-Player-Rating/`: each reached the player.
+- A real 2026 download in a scratch clone, with one raw name altered first: the altered spelling was recorded with no hand editing.
+
+Not verified: Python 3.12 (CI's version) and the live site.

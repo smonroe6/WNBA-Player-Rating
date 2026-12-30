@@ -133,6 +133,8 @@ const SEED = [
     const resp = await page.goto(base + rel, { waitUntil: "networkidle0" });
     const expect404 = rel === "404.html" || rel.startsWith("nope");
     if (!expect404 && resp.status() !== 200) errs.push("page status " + resp.status());
+    // the table never loaded here: typing in its search box must not raise a script error
+    if (rel === BAD_NAMES_TABLE) await page.type("#f-q", "wil");
     await new Promise((r) => setTimeout(r, 300));
     const meta = await page.evaluate(() => ({
       title: document.title, desc: !!document.querySelector('meta[name=description]'), og: !!document.querySelector('meta[property="og:title"]'),

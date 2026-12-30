@@ -27,6 +27,10 @@ The requirements are unchanged.
 - `tests/site/site.test.js` also covers `Name` staying text.
 - "Every old-name entry is for a player in the data" now checks the six former entries. The file holds current spellings too, so the check cannot cover every row.
 
+- From review: the site rejects what the pipeline's reader rejects (wrong or reordered columns, a row without two values, broken quoting, a bare `*`, bytes that are not UTF-8). `parseCSV` now reports `badQuotes` and `uneven` for this; other data files are read as before.
+- From review: `parseCSV` treats a quote inside an unquoted field as text, as the pipeline's reader does, instead of dropping it.
+- From review: `browser_check.js` types in the search box on the broken-names players page.
+
 ## Done when
 
 The phase 1 "done when" checks pass, plus `node tests/site/browser_check.js` with 0 problems.

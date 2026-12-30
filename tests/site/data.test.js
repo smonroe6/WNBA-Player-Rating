@@ -521,6 +521,27 @@ test("a names file that is not one is an error", () => {
     assert.throws(() => namesFrom(bad), /PlayerNames\.csv/, JSON.stringify(bad));
 });
 
+test("a names file the pipeline would call damaged is an error, not a partial read", () => {
+  const damaged = {
+    "unquoted comma": "PlayerID,Name\nx,Lee, Ann\n",
+    "unclosed quote": 'PlayerID,Name\nx,"Ann\ny,Bo\n',
+    "text after a closing quote": 'PlayerID,Name\nx,"Ann" Lee\n',
+    "extra column": "PlayerID,Name,Note\nx,Ann,kept\n",
+    "columns swapped": "Name,PlayerID\nAnn,x\n",
+    "short row": "PlayerID,Name\nx\ny,Bo\n",
+    "only a Hall of Fame marker": "PlayerID,Name\nx,*\n",
+    "not UTF-8": "PlayerID,Name\nx,Jos\uFFFD\n"
+  };
+  for (const [why, text] of Object.entries(damaged)) assert.throws(() => namesFrom(text), /PlayerNames\.csv is damaged/, why);
+});
+
+test("a sound names file may have a byte order mark, CRLF, blank lines and no final newline", () => {
+  const names = namesFrom('\uFEFFPlayerID,Name\r\nx,"Lee, Ann"\r\n\r\nx,Ann "Ace" Lee');
+  assert.deepStrictEqual(Object.keys(names), ["x"]);
+  assert.strictEqual(names.x[0], "Lee, Ann");
+  assert.deepStrictEqual(names.x, ["Lee, Ann", 'Ann "Ace" Lee']);   // a quote inside a field is just a character
+});
+
 test("a missing names file means no extra spellings; any other failure is passed on", async () => {
   const failing = (message) => () => Promise.reject(new Error(message));
   const asked = [];

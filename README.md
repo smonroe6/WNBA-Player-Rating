@@ -30,6 +30,8 @@ Links from the earlier version of the site (`visuals/League/2024Metrics.html`,
 `visuals/CurrentSeason/LVA.html`, `visuals/player.html?name=...`) still work: `404.html`
 sends them to the matching new page. Player links by name (`player.html?name=A'ja Wilson`) still
 work too, including names a player has since changed; a name shared by two players lists both.
+The search box on the players page also finds a player by a past name. Both read the past names
+from `data/PlayerNames.csv`, which the pipeline keeps up to date.
 
 ---
 

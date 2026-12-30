@@ -44,6 +44,10 @@ test("typeRows keeps a player ID as text even if it looks like a number", () => 
   assert.strictEqual(r.rows[0].PlayerID, "007");
 });
 
+test("typeRows keeps a recorded name as text even if it looks like a number", () => {
+  assert.strictEqual(typeRows(parseCSV("PlayerID,Name\nx,23\n")).rows[0].Name, "23");
+});
+
 test("parses a real project file", () => {
   const fs = require("fs");
   const r = typeRows(parseCSV(fs.readFileSync("data/Metrics/2026Metrics.csv", "utf8")));

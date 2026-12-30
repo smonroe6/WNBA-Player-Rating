@@ -94,10 +94,11 @@ const TITLE_HAS = {
   [HOME_BROKEN]: "leaders could not be loaded", [TEAM_BROKEN]: "team data could not be loaded", [SEASON_BROKEN]: "2024 ratings could not be loaded"
 };
 
-// Pages that retry without reloading: once the request works again, "Try again" must bring the normal title back.
+// Pages that retry without reloading: once the request works again, "Try again" must load the content, and the
+// title must drop the failure while it loads and be the normal one after.
 const RECOVERS = {
-  [HOME_BROKEN]: { button: "#board-body button", title: "WNBA Player Rating: ratings for every player" },
-  [SEASON_BROKEN]: { button: "#table-area button", title: "2024 WNBA player ratings | WNBA Player Rating" }
+  [HOME_BROKEN]: { button: "#board-body button", content: "#board-body ol.rows", title: "WNBA Player Rating: ratings for every player" },
+  [SEASON_BROKEN]: { button: "#table-area button", content: "#table-area table", title: "2024 WNBA player ratings | WNBA Player Rating" }
 };
 
 // A player page rewrites its address to the ID and the season shown.
@@ -150,7 +151,11 @@ const SEED = [
     let failing = true;
     if (fail) {
       await page.setRequestInterception(true);
-      page.on("request", (r) => (failing && r.url() === base + fail.file ? r.respond({ status: fail.status, body: "" }) : r.continue()));
+      page.on("request", (r) => {
+        if (r.url() !== base + fail.file) r.continue();
+        else if (failing) r.respond({ status: fail.status, body: "" });
+        else setTimeout(() => r.continue(), 500);   // a retry is held back so the loading state can be looked at
+      });
     }
     const resp = await page.goto(base + rel, { waitUntil: "networkidle0" });
     const expect404 = rel === "404.html" || rel.startsWith("nope");
@@ -240,8 +245,12 @@ const SEED = [
     if (retry) {
       failing = false;
       await page.click(retry.button);
-      await page.waitForFunction((t) => document.title === t, { timeout: 5000 }, retry.title)
-        .catch(async () => errs.push("title after Try again should be '" + retry.title + "': " + (await page.title())));
+      const loading = await page.title();
+      if (loading.includes("could not be loaded")) errs.push("title still reports the failure while loading again: " + loading);
+      const loaded = await page.waitForSelector(retry.content, { timeout: 5000 }).catch(() => null);
+      if (!loaded) errs.push("Try again did not load " + retry.content);
+      const title = await page.title();
+      if (title !== retry.title) errs.push("title after Try again should be '" + retry.title + "': " + title);
     }
     await page.close();
     // the added player exists only on this page, so its link is not followed

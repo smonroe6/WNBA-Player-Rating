@@ -24,6 +24,7 @@
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var params = new URLSearchParams(location.search);
 
+  var TITLE = document.title;
   var state = {
     season: params.get("season"), latest: 0, data: null, names: null,
     team: params.get("team") || "all", min: params.get("min") || "qualified", query: params.get("q") || "",
@@ -125,6 +126,7 @@
   }
 
   function loadSeason(year, announce) {
+    document.title = TITLE;   // another try must not keep the last failure's title while it loads
     $("table-area").innerHTML = '<p class="status">Loading the ' + year + " table…</p>";
     return Data.loadSeason(year).then(function (d) {
       state.season = year; state.data = d;

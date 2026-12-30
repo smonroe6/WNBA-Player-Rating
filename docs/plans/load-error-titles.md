@@ -16,7 +16,7 @@ Each error handler sets `document.title` to what the page says failed, then ` | 
 | `players.html`, one season | `<year> ratings could not be loaded` |
 | `index.html` | `Leaders could not be loaded` |
 
-`player.html` and `team.html` retry by reloading, so their titles recover on their own. The players page sets its title again on each successful render. The home page retries in place and never set a title, so `load()` in `assets/home.js` puts the original one back.
+`player.html` and `team.html` retry by reloading, so their titles recover on their own. The players page puts its original title back when a season starts loading, and sets the season's title on each successful render. The home page retries in place and never set a title, so `load()` in `assets/home.js` puts the original one back.
 
 ## Requirements
 
@@ -25,7 +25,7 @@ Each error handler sets `document.title` to what the page says failed, then ` | 
 - **R3** The players page's start-up load error is named in the title.
 - **R4** A failed season load on the players page is named in the title.
 - **R5** The home page's load-error state is named in the title.
-- **R6** A successful "Try again" on the home or players page restores the normal title.
+- **R6** A successful "Try again" on the home or players page restores the normal title. The failure title is also gone while loading again (from review).
 - **R7** `browser_check.js` checks R1-R6.
 - **R8** The player page's exemption from the title rule in `browser_check.js` is removed.
 - **R9** `ACCESSIBILITY.md` lists the new check.

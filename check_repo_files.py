@@ -16,6 +16,7 @@ JUNK_NAME_PATTERNS = [r"\._.*", r".*\.py[co]"]
 JUNK_DIRS = {"__pycache__"}
 
 ALLOWED_DATA = [
+    r"data/PlayerNames\.csv",
     r"data/Raw/\d{4}Data\.csv",
     r"data/Cleaned/\d{4}Data\.csv",
     r"data/Cleaned/\d{4}TeamData\.csv",

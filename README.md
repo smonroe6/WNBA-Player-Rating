@@ -37,6 +37,7 @@ work too, including names a player has since changed; a name shared by two playe
 
 ```
 📁 data/
+ ├── PlayerNames.csv → Every spelling of each player who has had two or more (PlayerID,Name)
  ├── Raw/        → Data scraped from Basketball-Reference, plus a PlayerID column
  ├── Cleaned/    → One row per player ("TOT" row when traded), plus {year}TeamData.csv with one row
                    per player per team (traded players split by team)
@@ -49,7 +50,7 @@ pipeline.py      → Runs the steps below in order (the command you run); holds 
 fetch.py         → Download a season's page from Basketball-Reference (the only network code)
 clean.py         → Raw scrape → one row per player, and one row per player per team
 seasons.py       → Which season is "current" (the calendar rules)
-write.py         → Every file written under data/, the current-season team files, and the combined file
+write.py         → Every file written under data/: season, current-season team, combined and player-names files
 tests/           → Python tests for the formulas and cleaning; tests/site/ has JavaScript tests
 requirements.txt
 
@@ -164,6 +165,7 @@ changed:
 - `data/Cleaned/` and `data/Metrics/`: the cleaned and rated files for that season, and `AllPlayersMetrics.csv`
 - `data/Metrics/CurrentSeasonTeams/`: one file per team for the newest season (see below)
 - `data/Metrics/last_updated.txt`: the refresh time (download runs only)
+- `data/PlayerNames.csv`: only when a player has a spelling it did not list yet
 
 The page cache in `data/.cache` is ignored by git, so it never shows up there.
 
@@ -218,11 +220,19 @@ Pull requests to `main` run all of these automatically (`.github/workflows/pr-ch
 (one row per player per team), `data/Metrics/{Y}Metrics.csv` and `data/Metrics/{Y}TeamMetrics.csv`,
 and, for the newest season only, the `data/Metrics/CurrentSeasonTeams/` files. `AllPlayersMetrics.csv` combines every season found in `data/Metrics`.
 
-**Player IDs.** Every CSV file has a `PlayerID` column right after `Player`. It is Basketball-Reference's
+**Player IDs.** Every season and ratings file has a `PlayerID` column right after `Player`. It is Basketball-Reference's
 ID, taken from the link to the player's page (`/wnba/players/a/alexaka01w.html` gives `alexaka01w`).
 The pipeline matches players on it, so two players with the same name stay separate, and one player
 spelled two ways stays one. If you join these files yourself, match on `PlayerID`, not `Player`.
 `data/Raw` is otherwise the values as the page has them.
+
+**Player names.** Basketball-Reference renames players, and a new download applies the new name to that
+season, so the old spelling can vanish from the data. `data/PlayerNames.csv` keeps it: columns `PlayerID,Name`,
+one row per spelling of every player who has had two or more, the current one included, sorted by
+`PlayerID`, then `Name`. Each build adds the spellings it finds in the raw files and the new download before
+any raw file is replaced, and nothing already listed is removed. The file is maintained by the pipeline, so
+a rename needs no hand editing. If the file is damaged (for example a missing column), the run stops
+instead of rewriting it.
 
 **Downloading.** Pages are cached in `data/.cache` for 30 minutes (`--refresh` bypasses the cache),
 requests retry with backoff, and the scraper checks that the expected columns are present.

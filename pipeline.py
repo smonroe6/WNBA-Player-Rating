@@ -14,7 +14,9 @@ Writes, for each season:
     data/Metrics/{Y}TeamMetrics.csv           metrics for those team rows (team pages use these)
     data/Metrics/CurrentSeasonTeams/{Y}Metrics.csv and {TEAM}.csv   (highest known season only; stale files pruned)
 and data/Metrics/AllPlayersMetrics.csv combining every season found on disk.
-Every file has PlayerID (Basketball-Reference's) after Player; players are matched on it.
+Every file above has PlayerID (Basketball-Reference's) after Player; players are matched on it.
+
+Also kept: data/PlayerNames.csv, every spelling of each player who has had two or more.
 """
 from __future__ import annotations
 
@@ -53,6 +55,7 @@ def build_season(season: int, min_minutes: float, from_raw: bool, cache_ttl: flo
         raw = fetch.parse_raw(fetch.fetch_html(season, cache_ttl, refresh=refresh))
 
     cleaned = clean.clean(raw)
+    write.record_names(raw)          # before write_raw, which may erase the only old spelling
     if not from_raw:                 # only keep the page once it cleaned: no empty-season files
         write.write_raw(season, raw)
     write.write_cleaned(season, cleaned)

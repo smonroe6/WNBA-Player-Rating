@@ -132,7 +132,8 @@
   }
 
   function start() {
-    return Data.loadLatestSeason().then(function (latest) {
+    return Promise.all([Data.loadLatestSeason(), Data.loadNames()]).then(function (first) {
+      var latest = first[0], names = first[1];
       var years = Data.seasonList(latest.season);
       return Promise.all(years.map(function (y) {
         if (y === latest.season) return Promise.resolve(latest);
@@ -143,7 +144,7 @@
         });
       })).then(function (all) {
         all = all.filter(Boolean);
-        var index = Data.playerIndex(all.map(function (d) { return { season: d.season, rows: d.rows }; }));
+        var index = Data.playerIndex(all.map(function (d) { return { season: d.season, rows: d.rows }; }), names);
         var found = Data.resolvePlayer(index, wantId, name);
         if (found.choices) return chooseState(found.choices, found.name);
         if (!found.id) return emptyState(index);

@@ -39,11 +39,34 @@ function addTwin(csv) {
 // One page gets a server error for an older season: it must say so, not drop that season's players.
 const BROKEN = "player.html?id=wilsoa01w&load-error-test", BROKEN_FILE = "data/Metrics/2024Metrics.csv";
 
+// The recorded-names file: missing (404) leaves pages working without old names; any other failure is shown.
+const NAMES_FILE = "data/PlayerNames.csv";
+const OLD_SEARCH = "players.html?q=Megan%20Gustafson&min=all";                      // search by an old name
+const NO_NAMES_SEARCH = "players.html?q=Megan%20Gustafson&min=all&no-names-test";   // finds nothing without the file
+const NO_NAMES_LINK = "player.html?name=Megan%20Gustafson&no-names-test";
+const NO_NAMES_ID = "player.html?id=gustame01w&no-names-test";
+const BAD_NAMES_TABLE = "players.html?names-error-test";
+const BAD_NAMES_PLAYER = "player.html?id=wilsoa01w&names-error-test";
+
+// Pages that are served one failing request on purpose.
+const FAILS = {
+  [BROKEN]: { file: BROKEN_FILE, status: 500 },
+  [NO_NAMES_SEARCH]: { file: NAMES_FILE, status: 404 }, [NO_NAMES_LINK]: { file: NAMES_FILE, status: 404 },
+  [NO_NAMES_ID]: { file: NAMES_FILE, status: 404 },
+  [BAD_NAMES_TABLE]: { file: NAMES_FILE, status: 500 }, [BAD_NAMES_PLAYER]: { file: NAMES_FILE, status: 500 }
+};
+
 // Text that must be on a page (a real player-and-team case, not just "no errors").
 const EXPECT = {
   "player.html?id=wilsoa01w": ["A'ja Wilson"],
   "player.html?name=A%27ja%20Wilson&season=2024": ["2024 season ·"],
   [BROKEN]: ["The player data could not be loaded"],
+  [OLD_SEARCH]: ["Showing 1 of", "Megan DiLeo"],
+  [NO_NAMES_SEARCH]: ["No players match"],
+  [NO_NAMES_LINK]: ["No player named"],
+  [NO_NAMES_ID]: ["Megan DiLeo"],
+  [BAD_NAMES_TABLE]: ["could not be loaded. (Could not load data/PlayerNames.csv (HTTP 500))", "Try again"],
+  [BAD_NAMES_PLAYER]: ["could not be loaded. (Could not load data/PlayerNames.csv (HTTP 500))", "Try again"],
   [SHARED]: ["More than one player is named", "Choose a player", "Las Vegas Aces · 2023, 2024, 2025, 2026", "Las Vegas Aces · 2026"],
   "team.html?team=PHO&season=2026": ["DeWanna Bonner", "partial season · 1,021 min with PHO"],
   "team.html?team=ATL&season=2026": ["DeWanna Bonner", "partial season · 104 min with ATL"]
@@ -53,6 +76,7 @@ const EXPECT = {
 const TITLE_HAS = {
   "player.html?id=wilsoa01w": "a'ja wilson ratings", "player.html?name=A%27ja%20Wilson": "a'ja wilson ratings",
   "player.html?name=A%27ja%20Wilson&season=2024": "a'ja wilson ratings", "player.html?name=Megan%20Gustafson": "megan dileo ratings",   // an old name link
+  [NO_NAMES_LINK]: "not found", [NO_NAMES_ID]: "megan dileo ratings",
   "team.html?team=XXX": "not found", "player.html?name=nobody": "not found", "player.html?id=nobody": "not found", [SHARED]: "players named"
 };
 
@@ -67,6 +91,7 @@ const ENDS_AT = {
 const SEED = [
   "index.html", "players.html", "players.html?season=2024&team=LVA&q=wil", "players.html?q=zzzz",
   "player.html?id=wilsoa01w", "player.html?id=nobody", "player.html?name=Megan%20Gustafson", SHARED, BROKEN,
+  OLD_SEARCH, NO_NAMES_SEARCH, NO_NAMES_LINK, NO_NAMES_ID, BAD_NAMES_TABLE, BAD_NAMES_PLAYER,
   "player.html?name=A%27ja%20Wilson&season=2024",
   "player.html?name=A%27ja%20Wilson", "player.html?name=nobody", "team.html", "team.html?team=LVA",
   "team.html?team=TOR&season=2025", "team.html?team=XXX", "404.html",
@@ -100,27 +125,30 @@ const SEED = [
         else r.continue();
       });
     }
-    if (rel === BROKEN) {
+    const fail = FAILS[rel];
+    if (fail) {
       await page.setRequestInterception(true);
-      page.on("request", (r) => (r.url() === base + BROKEN_FILE ? r.respond({ status: 500, body: "" }) : r.continue()));
+      page.on("request", (r) => (r.url() === base + fail.file ? r.respond({ status: fail.status, body: "" }) : r.continue()));
     }
     const resp = await page.goto(base + rel, { waitUntil: "networkidle0" });
     const expect404 = rel === "404.html" || rel.startsWith("nope");
     if (!expect404 && resp.status() !== 200) errs.push("page status " + resp.status());
+    // the table never loaded here: typing in its search box must not raise a script error
+    if (rel === BAD_NAMES_TABLE) await page.type("#f-q", "wil");
     await new Promise((r) => setTimeout(r, 300));
     const meta = await page.evaluate(() => ({
       title: document.title, desc: !!document.querySelector('meta[name=description]'), og: !!document.querySelector('meta[property="og:title"]'),
       icon: !!document.querySelector('link[rel=icon]'), h1: document.querySelectorAll("h1").length, lang: document.documentElement.lang,
       links: [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href"))
     }));
-    if (rel === BROKEN) {   // the failed request itself is the point of this page; nothing else may fail
-      const expected = (e) => e === "500 " + base + BROKEN_FILE || /^console: Failed to load resource.*500/.test(e);
+    if (fail) {   // the failed request itself is the point of this page; nothing else may fail
+      const expected = (e) => e === fail.status + " " + base + fail.file || e.startsWith("console: Failed to load resource") && e.includes(String(fail.status));
       errs.splice(0, errs.length, ...errs.filter((e) => !expected(e)));
     }
     // the site links players by ID; a name link would still resolve, so check the address itself
     const byName = meta.links.find((h) => /player\.html\?name=/.test(h));
     if (byName) errs.push("player link by name instead of ID: " + byName);
-    if (!meta.title || meta.title === "Player | WNBA Player Rating" && rel !== BROKEN) errs.push("title not set: " + meta.title);
+    if (!meta.title || meta.title === "Player | WNBA Player Rating" && rel !== BROKEN && rel !== BAD_NAMES_PLAYER) errs.push("title not set: " + meta.title);
     if (!meta.icon) errs.push("no favicon link");
     if (!meta.h1 || meta.h1 !== 1) errs.push("h1 count " + meta.h1);
     if (!meta.lang) errs.push("no html lang");

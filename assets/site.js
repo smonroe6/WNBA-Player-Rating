@@ -8,22 +8,25 @@
 
   // Parse CSV text into { headers, rows }. Handles a BOM, CRLF line endings,
   // quoted fields with commas, newlines and doubled quotes, and short rows.
+  // Data files are read forgivingly; a caller that must not can check two flags, set only when true:
+  // `badQuotes` (a quoted field never closed, or had text after it) and `uneven` (a row whose
+  // field count differs from the header's).
   function parseCSV(text) {
     text = String(text).replace(/^\uFEFF/, "");
-    var records = [], row = [], field = "", inQuotes = false, i = 0, c;
+    var records = [], row = [], field = "", inQuotes = false, closed = false, badQuotes = false, i = 0, c;
     for (; i < text.length; i++) {
       c = text[i];
       if (inQuotes) {
         if (c === '"') {
-          if (text[i + 1] === '"') { field += '"'; i++; } else { inQuotes = false; }
+          if (text[i + 1] === '"') { field += '"'; i++; } else { inQuotes = false; closed = true; }
         } else { field += c; }
-      } else if (c === '"') { inQuotes = true; }
-      else if (c === ",") { row.push(field); field = ""; }
+      } else if (c === '"' && field === "" && !closed) { inQuotes = true; }   // elsewhere a quote is text
+      else if (c === ",") { row.push(field); field = ""; closed = false; }
       else if (c === "\n" || c === "\r") {
         if (c === "\r" && text[i + 1] === "\n") i++;
-        row.push(field); field = "";
+        row.push(field); field = ""; closed = false;
         records.push(row); row = [];
-      } else { field += c; }
+      } else { field += c; if (closed) badQuotes = true; }
     }
     if (field !== "" || row.length) { row.push(field); records.push(row); }
     records = records.filter(function (r) { return !(r.length === 1 && r[0].trim() === ""); });
@@ -34,11 +37,14 @@
       headers.forEach(function (h, k) { o[h] = r[k] === undefined ? "" : r[k].trim(); });
       return o;
     });
-    return { headers: headers, rows: rows };
+    var parsed = { headers: headers, rows: rows };
+    if (badQuotes || inQuotes) parsed.badQuotes = true;
+    if (records.some(function (r) { return r.length !== headers.length; })) parsed.uneven = true;
+    return parsed;
   }
 
   // Convert numeric-looking strings to numbers, except in the named text columns.
-  var TEXT_COLUMNS = { Player: 1, PlayerID: 1, Team: 1, Pos: 1 };
+  var TEXT_COLUMNS = { Player: 1, Name: 1, PlayerID: 1, Team: 1, Pos: 1 };
   function typeRows(parsed) {
     parsed.rows.forEach(function (o) {
       parsed.headers.forEach(function (h) {

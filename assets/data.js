@@ -29,16 +29,6 @@
     { key: "Efficiency", label: "Efficiency" }
   ];
 
-  // Names that old player.html?name= links may carry but no data file has any more, by player ID.
-  var OLD_NAMES = {
-    gustame01w: ["Megan Gustafson"],
-    coffeni01w: ["Nia Coffey"],
-    hamzoel01w: ["Eliška Hamzová"],
-    diabyka01w: ["Kadidja Diaby"],
-    akoamo01w: ["Monique Akoa-Makani"],
-    carrera01w: ["Raquel Carrera Quintana"]
-  };
-
   var MINUTES_PER_TEAM_GAME = 7;
   var FIRST_SEASON = 2023;
 
@@ -137,17 +127,43 @@
     return String(str).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   }
 
-  // The row's name plus any old names for the same player, for search.
-  function spellings(r) { return [r.Player].concat(hasKey(OLD_NAMES, r.PlayerID) ? OLD_NAMES[r.PlayerID] : []); }
+  // data/PlayerNames.csv lists every spelling of each renamed player. The pipeline writes it.
+  var NAMES_PATH = "data/PlayerNames.csv";
 
-  // opts: { team: "LVA" | "all", minMP: number, query: string }
+  // The parsed file as {id: [spellings]}. Anything that is not that file is an error.
+  function namesById(parsed) {
+    var by = Object.create(null);
+    function damaged() { throw new Error(NAMES_PATH + " is damaged"); }
+    // as strict as the pipeline's reader (write.py), which will not rewrite a file it only partly understood
+    if (parsed.badQuotes || parsed.uneven || parsed.headers.join() !== "PlayerID,Name") damaged();
+    parsed.rows.forEach(function (r) {
+      var name = r.Name.replace(/\s*\*+$/, "");   // the Hall of Fame marker, stripped as the pipeline does
+      // "\uFFFD" is what bytes that are not UTF-8 decode to
+      if (!r.PlayerID || !name || (r.PlayerID + name).indexOf("\uFFFD") !== -1) damaged();
+      (by[r.PlayerID] || (by[r.PlayerID] = [])).push(name);
+    });
+    return by;
+  }
+
+  // A missing file (404) means no extra spellings; any other failure is passed on to be shown.
+  function fetchNames(loadCSV) {
+    return loadCSV(NAMES_PATH).then(namesById, function (e) {
+      if (/HTTP 404/.test(String(e && e.message))) return namesById({ headers: ["PlayerID", "Name"], rows: [] });
+      throw e;
+    });
+  }
+
+  // Every recorded spelling for an ID. `names` may be left out.
+  function recorded(names, id) { return names && hasKey(names, id) ? names[id] : []; }
+
+  // opts: { team: "LVA" | "all", minMP: number, query: string, names: {id: [spellings]} }
   function filterRows(rows, opts) {
     opts = opts || {};
     var q = norm(opts.query || "");
     return rows.filter(function (r) {
       if (opts.team && opts.team !== "all" && r.Team !== opts.team) return false;
       if (opts.minMP && r.MP < opts.minMP) return false;
-      if (q && !spellings(r).some(function (n) { return norm(n).indexOf(q) !== -1; })) return false;
+      if (q && ![r.Player].concat(recorded(opts.names, r.PlayerID)).some(function (n) { return norm(n).indexOf(q) !== -1; })) return false;
       return true;
     });
   }
@@ -197,14 +213,14 @@
   }
 
   // One entry per player ID across seasons: [{season, rows}] -> [{id, name, names, seasons, team}].
-  // The name and team are from the newest season; `names` has every spelling, old ones included.
-  function playerIndex(seasons) {
+  // The name and team are from the newest season; `names` has every spelling, recorded ones included.
+  function playerIndex(seasons, names) {
     var by = Object.create(null), out = [];
     seasons.slice().sort(function (a, b) { return a.season - b.season; }).forEach(function (s) {
       s.rows.forEach(function (r) {
         var e = by[r.PlayerID];
         if (!e) {
-          e = by[r.PlayerID] = { id: r.PlayerID, names: hasKey(OLD_NAMES, r.PlayerID) ? OLD_NAMES[r.PlayerID].slice() : [], seasons: [] };
+          e = by[r.PlayerID] = { id: r.PlayerID, names: recorded(names, r.PlayerID).slice(), seasons: [] };
           out.push(e);
         }
         if (e.names.indexOf(r.Player) === -1) e.names.push(r.Player);
@@ -307,7 +323,7 @@
     teamName: teamName, posName: posName, median: median, teamGames: teamGames, leagueGames: leagueGames,
     minMinutes: minMinutes, joinSeason: joinSeason, joinStints: joinStints, rosterRows: rosterRows, topBy: topBy,
     qualified: qualified, leagueStats: leagueStats, rankOf: rankOf,
-    OLD_NAMES: OLD_NAMES, playerIndex: playerIndex, findById: findById, idsByName: idsByName, resolvePlayer: resolvePlayer,
+    namesById: namesById, fetchNames: fetchNames, playerIndex: playerIndex, findById: findById, idsByName: idsByName, resolvePlayer: resolvePlayer,
     playerNotes: playerNotes, suggestPlayers: suggestPlayers, playerHref: playerHref,
     teamByCode: teamByCode, cleanSeason: cleanSeason, hasKey: hasKey, initials: initials,
     norm: norm, filterRows: filterRows, sortRows: sortRows, defaultDir: defaultDir
@@ -336,6 +352,8 @@
     ]).then(function (r) { return { season: year, rows: joinStints(r[0].rows, r[1].rows) }; });
   }
 
+  function loadNames() { return fetchNames(Site.loadCSV); }
+
   // The newest season that has data files, trying this year first and stepping back.
   function loadLatestSeason() {
     var year = new Date().getFullYear();
@@ -356,5 +374,5 @@
     return out;
   }
 
-  root.Data = Object.assign({}, api, { loadSeason: loadSeason, loadTeamSeason: loadTeamSeason, loadLatestSeason: loadLatestSeason, seasonList: seasonList });
+  root.Data = Object.assign({}, api, { loadSeason: loadSeason, loadTeamSeason: loadTeamSeason, loadLatestSeason: loadLatestSeason, loadNames: loadNames, seasonList: seasonList });
 })(typeof window !== "undefined" ? window : globalThis);

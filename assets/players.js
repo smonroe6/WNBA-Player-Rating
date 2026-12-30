@@ -25,7 +25,7 @@
   var params = new URLSearchParams(location.search);
 
   var state = {
-    season: params.get("season"), latest: 0, data: null,
+    season: params.get("season"), latest: 0, data: null, names: null,
     team: params.get("team") || "all", min: params.get("min") || "qualified", query: params.get("q") || "",
     sort: params.get("sort") || "WNBAPER", dir: params.get("dir") || "desc"
   };
@@ -50,7 +50,7 @@
   function dual(visible, full) { return '<span aria-hidden="true">' + esc(visible) + '</span><span class="sr-only">' + esc(full) + "</span>"; }
 
   function visibleRows() {
-    var rows = Data.filterRows(state.data.rows, { team: state.team, minMP: minMP(), query: state.query });
+    var rows = Data.filterRows(state.data.rows, { team: state.team, minMP: minMP(), query: state.query, names: state.names });
     return Data.sortRows(rows, state.sort, state.dir);
   }
 
@@ -80,6 +80,7 @@
   }
 
   function render(announceMsg) {
+    if (!state.data) return;   // the start failed and said so; typing in the search box must not add errors
     var rows = visibleRows(), total = state.data.rows.length;
     var counts = "Showing " + rows.length + " of " + total + " players.";
     $("count").textContent = counts;
@@ -164,14 +165,21 @@
     timer = window.setTimeout(function () { render(); }, 150);
   });
 
-  // Start: find the newest season (for the season list), then the one asked for.
-  Data.loadLatestSeason().then(function (latest) {
+  // Start: the recorded names and the newest season (for the season list), then the season asked for.
+  Promise.all([Data.loadLatestSeason(), Data.loadNames()]).then(function (first) {
+    var latest = first[0];
+    state.names = first[1];
     state.latest = latest.season;
     state.season = Data.cleanSeason(state.season, state.latest, state.latest);
     if (state.season === latest.season) { state.data = latest; fillControls(); render(); }
     else return loadSeason(state.season, false);
   }).catch(function (e) {
-    Site.showStatus($("table-area"), "No season data could be loaded. (" + e.message + ")", true);
+    var area = $("table-area");
+    Site.showStatus(area, "The player data could not be loaded. (" + e.message + ")", true);
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "btn ghost"; b.textContent = "Try again";
+    b.addEventListener("click", function () { location.reload(); });
+    area.appendChild(b);
     $("subtitle").textContent = "Something went wrong.";
   });
 })();

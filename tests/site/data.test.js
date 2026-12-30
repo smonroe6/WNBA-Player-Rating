@@ -7,6 +7,8 @@ const { mapLegacy } = require("../../assets/legacy.js");
 
 const TEAM_SEASONS = fs.readdirSync('data/Metrics').filter((f) => /^\d{4}TeamMetrics\.csv$/.test(f)).map((f) => +f.slice(0, 4)).sort();
 const load = (p) => typeRows(parseCSV(fs.readFileSync(p, "utf8"))).rows;
+const namesFrom = (text) => D.namesById(typeRows(parseCSV(text)));
+const NAMES = namesFrom(fs.readFileSync("data/PlayerNames.csv", "utf8"));   // the file the pipeline keeps
 
 test("median handles odd, even and empty lists", () => {
   assert.strictEqual(D.median([3, 1, 2]), 2);
@@ -429,52 +431,133 @@ test("sorting breaks a tie between two same-named players by ID", () => {
   for (const dir of ["asc", "desc"]) assert.deepStrictEqual(D.sortRows(rows, "G", dir).map((r) => r.PlayerID), ["a", "b"]);
 });
 
-// Old ?name= links with names that are in no data file any more (see docs/plans/player-ids-site.md).
+// Old ?name= links with names that are in no data file any more (see docs/plans/player-names.md).
 const OLD = {
   "Megan Gustafson": "gustame01w", "Nia Coffey": "coffeni01w", "Eliška Hamzová": "hamzoel01w",
   "Kadidja Diaby": "diabyka01w", "Monique Akoa-Makani": "akoamo01w", "Raquel Carrera Quintana": "carrera01w"
 };
 const linkName = (query) => new URLSearchParams(mapLegacy("/WNBA-Player-Rating/visuals/player.html", query).split("?")[1]).get("name");
+const fullIndex = () => D.playerIndex(allSeasons(), NAMES);
+// These run on the live data, which the pipeline changes by itself. A name may come to be shared
+// (the chooser is then right), so ask only that the player is among those the name leads to.
+const leadsTo = (ix, name, id) => {
+  const got = D.resolvePlayer(ix, "", name);
+  return got.id === id || (got.choices || []).some((e) => e.id === id);
+};
+const garble = (n) => Buffer.from(n, "utf8").toString("latin1");
 
 test("old names still resolve, direct or redirected from the earlier site", () => {
-  const ix = index(allSeasons());
+  const ix = fullIndex();
   for (const [old, id] of Object.entries(OLD)) {
-    assert.deepStrictEqual(D.resolvePlayer(ix, "", old), { id }, old);
-    assert.deepStrictEqual(D.resolvePlayer(ix, "", linkName("?name=" + encodeURIComponent(old))), { id }, old + " redirected");
+    assert.ok(leadsTo(ix, old, id), old);
+    assert.ok(leadsTo(ix, linkName("?name=" + encodeURIComponent(old)), id), old + " redirected");
+    assert.ok((NAMES[id] || []).includes(old), old + " is in PlayerNames.csv");
   }
-  assert.deepStrictEqual(Object.keys(D.OLD_NAMES).sort(), Object.values(OLD).sort());
 });
 
-test("every old-name entry is for a player in the data, under a name the data no longer has", () => {
-  const ix = index(allSeasons()), current = new Set();
-  allSeasons().forEach((s) => s.rows.forEach((r) => current.add(D.norm(r.Player))));
-  for (const [id, names] of Object.entries(D.OLD_NAMES)) {
-    assert.ok(ix.some((e) => e.id === id), id);
-    names.forEach((n) => assert.ok(!current.has(D.norm(n)), n + " is in the data, so it needs no entry"));
-  }
+test("every old name is for a player in the data", () => {
+  const ix = fullIndex();
+  for (const id of Object.values(OLD)) assert.ok(ix.some((e) => e.id === id), id);
 });
 
 test("garbled names from the files of 18-19 Dec 2026 still resolve", () => {
-  const ix = index(allSeasons());
-  const garble = (n) => Buffer.from(n, "utf8").toString("latin1");
-  for (const name of ["Dorka Juhász", "Jovana Nogić", "Eliška Joklová", "Eliška Hamzová", "Luisa Geiselsöder"]) {
+  const ix = fullIndex();
+  for (const name of ["Dorka Juhász", "Jovana Nogić", "Eliška Joklová", "Luisa Geiselsöder", ...Object.keys(OLD)]) {
     const want = D.resolvePlayer(ix, "", name);
-    assert.ok(want.id, name);
+    assert.ok(want.id || want.choices, name);
     assert.deepStrictEqual(D.resolvePlayer(ix, "", linkName("?name=" + encodeURIComponent(garble(name)))), want, garble(name));
   }
   assert.deepStrictEqual(D.resolvePlayer(ix, "", "Ã nobody"), {});
 });
 
 test("every current name resolves to its own player", () => {
-  const ix = index(allSeasons());
-  for (const e of ix) assert.deepStrictEqual(D.resolvePlayer(ix, "", e.name), { id: e.id }, e.name);
+  const ix = fullIndex();
+  for (const e of ix) assert.ok(leadsTo(ix, e.name, e.id), e.name);
 });
 
 test("table search finds a player by an old name too", () => {
-  const rows = season(2023);
+  const found = (rows, query) => D.filterRows(rows, { query, names: NAMES }).map((r) => r.PlayerID);
   for (const [q, id] of [["Megan Gustafson", "gustame01w"], ["gustafson", "gustame01w"], ["hamzova", "hamzoel01w"]])
-    assert.deepStrictEqual(D.filterRows(season(2026), { query: q }).map((r) => r.PlayerID), [id], q);
-  assert.deepStrictEqual(D.filterRows(rows, { query: "DiLeo" }).map((r) => r.PlayerID), ["gustame01w"]);
+    assert.ok(found(season(2026), q).includes(id), q);
+  assert.ok(found(season(2023), "DiLeo").includes("gustame01w"));
+});
+
+/* ---------- recorded names (#56) ---------- */
+
+test("a season holding the old name is searched by the new one, and the reverse", () => {
+  const names = namesFrom("PlayerID,Name\nx,Ann Old\nx,Ann New\n");
+  const found = (rowName, query) => D.filterRows([row("x", rowName), row("y", "Bo Same")], { query, names }).map((r) => r.PlayerID);
+  assert.deepStrictEqual(found("Ann Old", "ann new"), ["x"]);
+  assert.deepStrictEqual(found("Ann New", "ann old"), ["x"]);
+  assert.deepStrictEqual(found("Ann Old", "ann old"), ["x"]);
+});
+
+test("search and links still work with no recorded names", () => {
+  const rows = [row("x", "Ann New")];
+  for (const names of [undefined, {}]) {
+    assert.deepStrictEqual(D.filterRows(rows, { query: "new", names }).length, 1);
+    assert.deepStrictEqual(D.filterRows(rows, { query: "old", names }).length, 0);
+    assert.deepStrictEqual(D.resolvePlayer(D.playerIndex([{ season: 2026, rows }], names), "", "Ann New"), { id: "x" });
+  }
+});
+
+test("an old name that now belongs to someone else gives the chooser", () => {
+  const ix = D.playerIndex([{ season: 2026, rows: [row("a", "Sam Ray"), row("b", "Sam Lee")] }],
+    namesFrom("PlayerID,Name\na,Sam Lee\na,Sam Ray\n"));
+  const got = D.resolvePlayer(ix, "", "Sam Lee");
+  assert.deepStrictEqual(got.choices.map((e) => e.id), ["a", "b"]);
+  assert.strictEqual(got.name, "Sam Lee");
+  assert.deepStrictEqual(D.resolvePlayer(ix, "", "Sam Ray"), { id: "a" });
+});
+
+test("recorded names are grouped by ID, with commas, quotes, digits and odd IDs kept as text", () => {
+  const names = namesFrom('PlayerID,Name\n__proto__,Ann\n__proto__,"Lee, Ann ""Ace"""\n007,23\n');
+  assert.deepStrictEqual(names["__proto__"], ["Ann", 'Lee, Ann "Ace"']);
+  assert.deepStrictEqual(names["007"], ["23"]);
+  assert.strictEqual(names.constructor, undefined);
+  assert.deepStrictEqual(Object.keys(namesFrom("PlayerID,Name\n")), []);
+});
+
+test("a names file that is not one is an error", () => {
+  for (const bad of ["", "<!DOCTYPE html><p>oops</p>", "Player,ID\nAnn,x\n", "PlayerID,Name\nx\n", "PlayerID,Name\n,Ann\n"])
+    assert.throws(() => namesFrom(bad), /PlayerNames\.csv/, JSON.stringify(bad));
+});
+
+test("a names file the pipeline would call damaged is an error, not a partial read", () => {
+  const damaged = {
+    "unquoted comma": "PlayerID,Name\nx,Lee, Ann\n",
+    "unclosed quote": 'PlayerID,Name\nx,"Ann\ny,Bo\n',
+    "text after a closing quote": 'PlayerID,Name\nx,"Ann" Lee\n',
+    "extra column": "PlayerID,Name,Note\nx,Ann,kept\n",
+    "columns swapped": "Name,PlayerID\nAnn,x\n",
+    "short row": "PlayerID,Name\nx\ny,Bo\n",
+    "only a Hall of Fame marker": "PlayerID,Name\nx,*\n",
+    "not UTF-8": "PlayerID,Name\nx,Jos\uFFFD\n"
+  };
+  for (const [why, text] of Object.entries(damaged)) assert.throws(() => namesFrom(text), /PlayerNames\.csv is damaged/, why);
+});
+
+test("a sound names file may have a byte order mark, CRLF, blank lines and no final newline", () => {
+  const names = namesFrom('\uFEFFPlayerID,Name\r\nx,"Lee, Ann"\r\n\r\nx,Ann "Ace" Lee');
+  assert.deepStrictEqual(Object.keys(names), ["x"]);
+  assert.strictEqual(names.x[0], "Lee, Ann");
+  assert.deepStrictEqual(names.x, ["Lee, Ann", 'Ann "Ace" Lee']);   // a quote inside a field is just a character
+});
+
+test("a Hall of Fame marker added by hand is not part of the spelling", () => {
+  const names = namesFrom("PlayerID,Name\nx,Ann Old *\n");
+  assert.deepStrictEqual(names.x, ["Ann Old"]);
+});
+
+test("a missing names file means no extra spellings; any other failure is passed on", async () => {
+  const failing = (message) => () => Promise.reject(new Error(message));
+  const asked = [];
+  const ok = await D.fetchNames((path) => { asked.push(path); return Promise.resolve(parseCSV("PlayerID,Name\nx,Ann\n")); });
+  assert.deepStrictEqual([asked, ok.x], [["data/PlayerNames.csv"], ["Ann"]]);
+  assert.deepStrictEqual(Object.keys(await D.fetchNames(failing("Could not load data/PlayerNames.csv (HTTP 404)"))), []);
+  for (const message of ["Could not load data/PlayerNames.csv (HTTP 500)", "Failed to fetch"])
+    await assert.rejects(D.fetchNames(failing(message)), { message });
+  await assert.rejects(D.fetchNames(() => Promise.resolve(parseCSV(""))), /PlayerNames\.csv/);
 });
 
 test("a row without a player ID is an error, not a silent wrong join", () => {

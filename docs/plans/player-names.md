@@ -50,9 +50,9 @@ Rejected: a list of past names only (misses the case above unless the players pa
 | 2 | #56 | [player-names-site.md](player-names-site.md) | `feature/player-names-site` (from phase 1) | R8-R12, R13 (links and search) |
 
 - [x] Phase 1 built, reviewed, findings fixed
-- [ ] Phase 2 built, reviewed, findings fixed
-- [ ] Whole-issue check of `main...feature/player-names-site` against R1-R13
-- [ ] Independent review of the whole issue, findings fixed
+- [x] Phase 2 built, reviewed, findings fixed
+- [x] Whole-issue check of `main...feature/player-names-site` against R1-R13
+- [x] Independent review of the whole issue, findings fixed
 
 ## Process per phase
 
@@ -64,3 +64,26 @@ Rejected: a list of past names only (misses the case above unless the players pa
 
 - Python is `.venv/bin/python`. No new dependencies. `metrics.py` does not change.
 - Follow CLAUDE.md and CONTRIBUTING.md. Branches stay local until the reviews are clean; then the #55 PR opens first and the #56 PR after it merges. No merge without an explicit go-ahead.
+
+## Whole-issue check
+
+`main...feature/player-names-site` read against R1-R13: all met. One gap fixed: a run killed mid-save could leave `data/PlayerNames.csv.tmp` for `git add data` to commit, so it is now ignored.
+
+Checked beyond the phases:
+- All six former `OLD_NAMES` entries opened as `visuals/player.html?name=` links in Chrome, served under `/WNBA-Player-Rating/`: each reached the player.
+- A real 2026 download in a scratch clone, with one raw name altered first: the altered spelling was recorded with no hand editing.
+
+Not verified: Python 3.12 (CI's version) and the live site.
+
+## Independent review of the whole issue
+
+R1-R13, the edge cases and each issue's "Done when" met; nothing above low severity.
+
+Fixed:
+- Site tests read live data, so a source reverting a rename, or giving an old name to someone else, would have failed an unrelated PR. They now ask that the name leads to the player, directly or through the chooser. The assertion that no old name is in the data is removed: by design that can now happen.
+- The site kept a hand-added `*` that the pipeline strips.
+
+Left as is:
+- A raw file from before player IDs is downloaded over without recording its names: with no ID there is nothing to file them under. No committed raw file lacks IDs.
+- The site accepts a whitespace-only line that the pipeline calls damaged. No name is lost.
+- `browser_check.js` still expects today's names (as it already did for this link on main), so a source revert of the DiLeo rename would need its expected text updated.

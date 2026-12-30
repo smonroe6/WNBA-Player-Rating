@@ -22,6 +22,19 @@ CORE_STATS = ["G", "MP", "FG", "FGA", "FT", "FTA", "ORB", "TRB", "AST", "STL", "
               "TOV", "PF", "PTS"]
 
 
+def _strip_marker(names: pd.Series) -> pd.Series:
+    """"*" is the source's Hall of Fame marker, not part of the name."""
+    return names.astype(str).str.replace(r"\s*\*+$", "", regex=True)
+
+
+def spellings(raw: pd.DataFrame) -> set:
+    """(PlayerID, name) for every player row; header rows and blank IDs or names add nothing."""
+    df = raw[["PlayerID", "Player"]].fillna("").astype(str)
+    df = df[df["Player"] != "Player"]
+    pairs = zip(df["PlayerID"].str.strip(), _strip_marker(df["Player"]).str.strip())
+    return {(pid, name) for pid, name in pairs if pid and name}
+
+
 def _prepare(raw: pd.DataFrame) -> pd.DataFrame:
     """Check the layout and IDs, drop repeated header rows, blanks and exact duplicates."""
     missing = [c for c in EXPECTED_RAW if c not in raw.columns]
@@ -29,8 +42,7 @@ def _prepare(raw: pd.DataFrame) -> pd.DataFrame:
         raise ValueError(f"Raw table is missing columns {missing}; page layout changed?")
     df = raw[raw["Player"] != "Player"]          # repeated header rows
     df = df.dropna(subset=["Player"]).drop_duplicates()
-    # "*" is the source's Hall of Fame marker, not part of the name.
-    df = df.assign(Player=df["Player"].astype(str).str.replace(r"\s*\*+$", "", regex=True))
+    df = df.assign(Player=_strip_marker(df["Player"]))
     blank = df["PlayerID"].fillna("").astype(str).str.strip() == ""
     if blank.any():                              # never write a player on with a blank ID
         raise ValueError(f"Blank PlayerID for {df.loc[blank, 'Player'].tolist()[:5]}")

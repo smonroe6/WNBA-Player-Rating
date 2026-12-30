@@ -219,7 +219,8 @@ def test_from_raw_without_player_id_names_the_season_and_writes_nothing(sandbox)
 def test_every_written_file_has_an_id_on_every_row(sandbox):
     _same_names_raw().to_csv(sandbox / "Raw/2026Data.csv", index=False)
     assert pipeline.main(["--season", "2026", "--from-raw"]) == 0
-    written = {p.relative_to(sandbox).as_posix(): pd.read_csv(p) for p in sandbox.rglob("*.csv")}
+    written = {p.relative_to(sandbox).as_posix(): pd.read_csv(p) for p in sandbox.rglob("*.csv")
+               if p != write.names_path()}        # PlayerID,Name: its own shape (issue #55)
     assert {"Cleaned/2026Data.csv", "Cleaned/2026TeamData.csv", "Metrics/2026Metrics.csv",
             "Metrics/2026TeamMetrics.csv", "Metrics/AllPlayersMetrics.csv",
             "Metrics/CurrentSeasonTeams/2026Metrics.csv",

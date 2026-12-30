@@ -5,12 +5,16 @@ and the rules for what is written, pruned and combined.
 """
 from __future__ import annotations
 
+import csv
 import datetime as dt
+import os
 import re
+from collections import Counter
 from pathlib import Path
 
 import pandas as pd
 
+import clean
 import seasons
 from metrics import CONTEXT_COLUMNS, METRIC_COLUMNS
 
@@ -44,6 +48,68 @@ def write_cleaned(season: int, cleaned: pd.DataFrame) -> None:
 def write_team_cleaned(season: int, team_rows: pd.DataFrame) -> None:
     """One row per player per team (traded players split)."""
     team_rows.to_csv(CLEAN_DIR / f"{season}TeamData.csv", **CSV_KW)
+
+
+NAME_COLUMNS = ["PlayerID", "Name"]
+
+
+def names_path() -> Path:
+    return RAW_DIR.parent / "PlayerNames.csv"     # worked out on each call: tests move RAW_DIR
+
+
+def _read_names(path: Path) -> set:
+    """The (PlayerID, name) pairs already recorded. Anything odd stops the run:
+    rewriting a file that was only partly understood would lose spellings.
+    """
+    if not path.exists():
+        return set()
+    damaged = f"{path.name} is damaged; fix it or restore it from git"
+    try:
+        with open(path, encoding="utf-8-sig", newline="") as f:     # -sig: Excel adds a BOM
+            rows = [row for row in csv.reader(f, strict=True) if row]
+    except (csv.Error, UnicodeDecodeError) as err:
+        raise ValueError(f"{damaged} ({err})") from err
+    if not rows or rows[0] != NAME_COLUMNS:
+        raise ValueError(f"{damaged} (the header must be {','.join(NAME_COLUMNS)})")
+    for row in rows[1:]:
+        if len(row) != len(NAME_COLUMNS) or not all(v.strip() for v in row):
+            raise ValueError(f"{damaged} (bad row: {row})")
+    return {tuple(row) for row in rows[1:]}
+
+
+def _raw_file_spellings() -> set:
+    found = set()
+    for path in sorted(RAW_DIR.glob("[0-9][0-9][0-9][0-9]Data.csv")):
+        raw = pd.read_csv(path, dtype=str, keep_default_na=False)
+        if not {"Player", "PlayerID"} <= set(raw.columns):
+            # Saved before IDs were scraped: it has to be downloadable again.
+            print(f"  WARNING: {path.name} has no Player or PlayerID column; "
+                  "its names were not recorded")
+            continue
+        found |= clean.spellings(raw)
+    return found
+
+
+def record_names(raw: pd.DataFrame) -> None:
+    """Add every spelling in the raw files and in ``raw`` to PlayerNames.csv.
+
+    Call this before ``raw`` replaces a raw file, which may be the only place an
+    old spelling is. The file lists players with two or more spellings, and
+    nothing already in it is ever removed.
+    """
+    path = names_path()
+    recorded = _read_names(path)
+    pairs = recorded | _raw_file_spellings() | clean.spellings(raw)
+    count = Counter(pid for pid, _ in pairs)
+    listed = {pid for pid, _ in recorded}
+    keep = sorted(p for p in pairs if count[p[0]] > 1 or p[0] in listed)
+    # Write beside the file and swap it in, so a failed save cannot truncate it.
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        pd.DataFrame(keep, columns=NAME_COLUMNS).to_csv(tmp, **CSV_KW)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def make_dirs() -> None:

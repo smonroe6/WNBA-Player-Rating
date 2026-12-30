@@ -113,4 +113,5 @@ def test_pipeline_outputs_are_all_allowed(tmp_path, monkeypatch):
     assert pipeline.main(["--season", "2025", "2026", "--from-raw"]) == 0
     written = sorted(p.relative_to(tmp_path).as_posix() for p in data.rglob("*") if p.is_file())
     assert any("CurrentSeasonTeams" in p for p in written)       # the run really wrote team files
+    assert "data/PlayerNames.csv" in written
     assert find_problems(written) == []

@@ -49,6 +49,10 @@ def test_every_committed_csv_row_has_a_sound_player_id():
     for path in sorted(data.rglob("*.csv")):
         name = path.relative_to(data).as_posix()
         df = pd.read_csv(path, dtype=str, keep_default_na=False)
+        if name == "PlayerNames.csv":                      # spellings per ID, not stat rows (issue #55)
+            assert df["PlayerID"].str.fullmatch(r"[a-z0-9.'_-]+").all(), name
+            assert not df.duplicated().any(), name
+            continue
         df = df[df["Player"] != "Player"]                  # repeated header rows in data/Raw
         assert len(df) and df["PlayerID"].str.fullmatch(r"[a-z0-9.'_-]+").all(), name
         # one row per player, except where the file holds several teams or seasons

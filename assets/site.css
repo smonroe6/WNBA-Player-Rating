@@ -201,6 +201,7 @@ tbody tr:hover td{background:#f1f9f9} tbody tr:hover td.c-rk,tbody tr:hover td.c
 .tablewrap td.main{background:rgba(0,121,131,.06)} .tablewrap tbody tr:hover td.main{background:#e4f3f3}
 .note{align-items:baseline}
 .btn.ghost{color:var(--ink);border-color:var(--teal-d)} .hero .btn.ghost,.board .btn.ghost{color:#fff;border-color:#8cc4c8}
+.board .btn.ghost{background:transparent} .board .btn.ghost:hover{background:var(--ink)}
 .status .btn{margin-top:12px}
 /* Filters: compact on phones (season and team share a row) */
 @media(max-width:600px){

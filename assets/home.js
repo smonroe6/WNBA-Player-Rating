@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   var TOP = 10;
+  var TITLE = document.title;
   var state = { metric: "WNBAPER", data: null, minMP: 0 };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -51,6 +52,7 @@
   }
 
   function load() {
+    document.title = TITLE;   // a retry must not keep the last failure's title
     Site.showStatus($("board-body"), "Loading the leaders…", false);
     Data.loadLatestSeason().then(function (d) {
       state.data = d;
@@ -64,6 +66,7 @@
       $("full-table").href = "players.html?season=" + d.season;
       Site.updatedLabel().then(function (t) { if (t) $("board-note").insertAdjacentHTML("beforeend", ' <span class="updated">' + esc(t) + "</span>"); });
     }).catch(function (e) {
+      document.title = "Leaders could not be loaded | WNBA Player Rating";
       Site.showStatus($("board-body"), "The leaders could not be loaded. Check your connection and try again. (" + e.message + ")", true);
       var retry = document.createElement("button");
       retry.type = "button"; retry.className = "btn ghost"; retry.textContent = "Try again";

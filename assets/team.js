@@ -108,6 +108,7 @@
     return Promise.all([y === latest.season ? Promise.resolve(latest) : Data.loadSeason(y), Data.loadTeamSeason(y)])
       .then(function (r) { state.data = r[0]; state.stints = r[1]; render(); });
   }).catch(function (e) {
+    document.title = "Team data could not be loaded | WNBA Player Rating";
     $("subtitle").textContent = "Something went wrong.";
     Site.showStatus($("body"), "The team data could not be loaded. (" + e.message + ")", true);
     var b = document.createElement("button");

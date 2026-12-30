@@ -24,6 +24,7 @@
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var params = new URLSearchParams(location.search);
 
+  var TITLE = document.title;
   var state = {
     season: params.get("season"), latest: 0, data: null, names: null,
     team: params.get("team") || "all", min: params.get("min") || "qualified", query: params.get("q") || "",
@@ -125,12 +126,14 @@
   }
 
   function loadSeason(year, announce) {
+    document.title = TITLE;   // another try must not keep the last failure's title while it loads
     $("table-area").innerHTML = '<p class="status">Loading the ' + year + " table…</p>";
     return Data.loadSeason(year).then(function (d) {
       state.season = year; state.data = d;
       fillControls();
       render(announce ? "Loaded the " + year + " season." : "");
     }).catch(function (e) {
+      document.title = year + " ratings could not be loaded | WNBA Player Rating";
       var area = $("table-area");
       Site.showStatus(area, "The " + year + " table could not be loaded. (" + e.message + ")", true);
       var a = document.createElement("button");
@@ -174,6 +177,7 @@
     if (state.season === latest.season) { state.data = latest; fillControls(); render(); }
     else return loadSeason(state.season, false);
   }).catch(function (e) {
+    document.title = "Player data could not be loaded | WNBA Player Rating";
     var area = $("table-area");
     Site.showStatus(area, "The player data could not be loaded. (" + e.message + ")", true);
     var b = document.createElement("button");

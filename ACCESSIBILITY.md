@@ -11,6 +11,7 @@ The site should work with a keyboard, a screen reader, zoom, and high-contrast o
 - a form field's border is under 3:1
 - a page scrolls sideways or clips text at 320 pixels wide with extra text spacing
 - the unknown-player and unknown-team pages don't say "not found" in the page title
+- a page that could not load its data doesn't say so in the page title (home, player, players and team)
 
 **By hand.** Keyboard-only use of every main page and zoom to 200% and 400%. Forced colors and reduced motion were tried with Chrome's emulation, not on Windows High Contrast or in Safari. Plus one VoiceOver pass in Safari on the home, players, player and team pages. It found nothing to fix, but I didn't keep step-by-step notes. The steps are in [docs/accessibility-testing.md](docs/accessibility-testing.md).
 

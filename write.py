@@ -71,16 +71,26 @@ def _read_names(path: Path) -> set:
         raise ValueError(f"{damaged} ({err})") from err
     if not rows or rows[0] != NAME_COLUMNS:
         raise ValueError(f"{damaged} (the header must be {','.join(NAME_COLUMNS)})")
+    found = set()
     for row in rows[1:]:
-        if len(row) != len(NAME_COLUMNS) or not all(v.strip() for v in row):
+        if len(row) != len(NAME_COLUMNS):
             raise ValueError(f"{damaged} (bad row: {row})")
-    return {tuple(row) for row in rows[1:]}
+        # tidied like a raw name, so a hand edit cannot add a second copy of a spelling
+        pid, name = row[0].strip(), clean.tidy_names(pd.Series([row[1]])).iat[0]
+        if not pid or not name:
+            raise ValueError(f"{damaged} (bad row: {row})")
+        found.add((pid, name))
+    return found
 
 
 def _raw_file_spellings() -> set:
     found = set()
     for path in sorted(RAW_DIR.glob("[0-9][0-9][0-9][0-9]Data.csv")):
-        raw = pd.read_csv(path, dtype=str, keep_default_na=False)
+        try:
+            raw = pd.read_csv(path, dtype=str, keep_default_na=False)
+        except (pd.errors.EmptyDataError, pd.errors.ParserError, UnicodeDecodeError) as err:
+            raise ValueError(f"data/Raw/{path.name} is damaged; restore it from git "
+                             f"(git restore data/Raw/{path.name}) ({err})") from err
         if not {"Player", "PlayerID"} <= set(raw.columns):
             # Saved before IDs were scraped: it has to be downloadable again.
             print(f"  WARNING: {path.name} has no Player or PlayerID column; "

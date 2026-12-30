@@ -49,7 +49,7 @@ Rejected: a list of past names only (misses the case above unless the players pa
 | 1 | #55 | [player-names-pipeline.md](player-names-pipeline.md) | `feature/player-names-pipeline` (from main) | R1-R7, R13 (data layout) |
 | 2 | #56 | [player-names-site.md](player-names-site.md) | `feature/player-names-site` (from phase 1) | R8-R12, R13 (links and search) |
 
-- [ ] Phase 1 built, reviewed, findings fixed
+- [x] Phase 1 built, reviewed, findings fixed
 - [ ] Phase 2 built, reviewed, findings fixed
 - [ ] Whole-issue check of `main...feature/player-names-site` against R1-R13
 - [ ] Independent review of the whole issue, findings fixed

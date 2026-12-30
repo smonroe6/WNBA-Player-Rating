@@ -136,9 +136,12 @@ def test_hall_of_fame_marker_is_not_a_second_spelling(data, monkeypatch):
 
 
 def test_header_rows_and_blank_ids_contribute_nothing(data):
-    pd.DataFrame([_row("Ann Only", "annxx01w"), COLUMNS, _row("Player", "PlayerID"),
-                  _row("No Id", None), _row("Other Id", "  "), _row(None, "annxx01w")],
-                 columns=COLUMNS).to_csv(data / "Raw/2025Data.csv", index=False)
+    rows = pd.DataFrame([_row("Ann Only", "annxx01w"), COLUMNS, _row("Player", "PlayerID"),
+                         _row("No Id", None), _row("Other Id", "  "), _row(None, "annxx01w")],
+                        columns=COLUMNS)
+    # asked directly: in the file, a header row's lone "spelling" would never be listed
+    assert clean.spellings(rows) == {("annxx01w", "Ann Only")}
+    rows.to_csv(data / "Raw/2025Data.csv", index=False)
     _store(data, 2026, ("Ann Only", "annxx01w"))
     _rebuild(2026)
     assert _names(data) == []
@@ -178,6 +181,7 @@ def test_entries_already_in_the_file_are_never_dropped(data):
     "PlayerID,Name\nannxx01w,Ann, First\n",              # unquoted comma
     "PlayerID,Name\nannxx01w,\n",                        # blank name
     "PlayerID,Name\n,Ann First\n",                       # blank ID
+    "PlayerID,Name\nannxx01w,*\n",                       # nothing left once the marker is off
     'PlayerID,Name\nannxx01w,"Ann First\n',              # unclosed quote
 ])
 def test_damaged_file_stops_the_run_and_is_not_overwritten(data, monkeypatch, damaged):
@@ -187,6 +191,30 @@ def test_damaged_file_stops_the_run_and_is_not_overwritten(data, monkeypatch, da
         _download(monkeypatch, 2026, ("Ann New", "annxx01w"))
     assert (data / "PlayerNames.csv").read_text() == damaged
     assert "Ann Old" in (data / "Raw/2026Data.csv").read_text()
+
+
+def test_hand_edited_spaces_and_markers_are_not_extra_spellings(data):
+    (data / "PlayerNames.csv").write_text(
+        "PlayerID,Name\nannxx01w, Ann First\nannxx01w,Ann First* \n"
+        " beexx01w ,Bee *\nbeexx01w,Bee\n")
+    _store(data, 2026, ("Ann First", "annxx01w"), ("Bee", "beexx01w"))
+    _rebuild(2026)
+    assert _names(data) == [("annxx01w", "Ann First"), ("beexx01w", "Bee")]
+
+
+# finding 1
+@pytest.mark.parametrize("damaged", [
+    b"",                                                 # emptied
+    b"Player,PlayerID\nAnn,annxx01w\nAnn,annxx01w,x,y\n",  # a row with too many fields
+    b"Player,PlayerID\nJos\xe9,josxx01w\n",               # not UTF-8
+])
+def test_damaged_raw_file_stops_the_run_and_is_named(data, monkeypatch, damaged):
+    (data / "Raw/2024Data.csv").write_bytes(damaged)
+    _store(data, 2026, ("Ann Old", "annxx01w"))
+    with pytest.raises(ValueError, match=r"data/Raw/2024Data\.csv.*restore it from git"):
+        _download(monkeypatch, 2026, ("Ann New", "annxx01w"))
+    assert "Ann Old" in (data / "Raw/2026Data.csv").read_text()
+    assert not (data / "PlayerNames.csv").exists()
 
 
 def test_byte_order_mark_from_a_spreadsheet_is_not_damage(data):

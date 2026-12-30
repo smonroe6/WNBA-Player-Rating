@@ -27,11 +27,16 @@ def _strip_marker(names: pd.Series) -> pd.Series:
     return names.astype(str).str.replace(r"\s*\*+$", "", regex=True)
 
 
+def tidy_names(names: pd.Series) -> pd.Series:
+    """A spelling as PlayerNames.csv compares it: no outer spaces, no Hall of Fame marker."""
+    return _strip_marker(names.str.strip())
+
+
 def spellings(raw: pd.DataFrame) -> set:
     """(PlayerID, name) for every player row; header rows and blank IDs or names add nothing."""
     df = raw[["PlayerID", "Player"]].fillna("").astype(str)
     df = df[df["Player"] != "Player"]
-    pairs = zip(df["PlayerID"].str.strip(), _strip_marker(df["Player"]).str.strip())
+    pairs = zip(df["PlayerID"].str.strip(), tidy_names(df["Player"]))
     return {(pid, name) for pid, name in pairs if pid and name}
 
 

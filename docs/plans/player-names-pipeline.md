@@ -27,6 +27,9 @@ The requirements are unchanged; these fill gaps in the plan.
 - The names file is written to `PlayerNames.csv.tmp` and then swapped in, so a failed save cannot shorten it (R4).
 - README and the `pipeline.py` docstring said every CSV file has `PlayerID` after `Player`; both now describe the names file as the exception.
 
+- From review: a raw file that cannot be read (empty, ragged or not UTF-8) still stops the run, and the error now names the file and says to restore it from git.
+- From review: spellings read from the names file have outer spaces and the `*` marker removed, like raw names, so a hand edit cannot add a second copy (edge case 1).
+
 ## Done when
 
 Each of these passes: `check_repo_files.py`; `pytest -q`; `node --test tests/site/*.test.js`; `pipeline.py --season 2023 2024 2025 2026 --from-raw` followed by an empty `git status --porcelain -- data`.

@@ -137,9 +137,10 @@
     // as strict as the pipeline's reader (write.py), which will not rewrite a file it only partly understood
     if (parsed.badQuotes || parsed.uneven || parsed.headers.join() !== "PlayerID,Name") damaged();
     parsed.rows.forEach(function (r) {
-      // "\uFFFD" is what bytes that are not UTF-8 decode to; "*" alone is only the Hall of Fame marker
-      if (!r.PlayerID || !r.Name.replace(/\s*\*+$/, "") || (r.PlayerID + r.Name).indexOf("\uFFFD") !== -1) damaged();
-      (by[r.PlayerID] || (by[r.PlayerID] = [])).push(r.Name);
+      var name = r.Name.replace(/\s*\*+$/, "");   // the Hall of Fame marker, stripped as the pipeline does
+      // "\uFFFD" is what bytes that are not UTF-8 decode to
+      if (!r.PlayerID || !name || (r.PlayerID + name).indexOf("\uFFFD") !== -1) damaged();
+      (by[r.PlayerID] || (by[r.PlayerID] = [])).push(name);
     });
     return by;
   }

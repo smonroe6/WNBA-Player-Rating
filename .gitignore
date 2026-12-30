@@ -1,4 +1,6 @@
 data/.cache/
+# left only if a run is killed mid-save; `git add data` must not pick it up
+data/PlayerNames.csv.tmp
 __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/

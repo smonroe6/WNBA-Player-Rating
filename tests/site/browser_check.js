@@ -27,8 +27,8 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); res.end(fs.readFileSync(f));
 });
 
-// The seasons with data, oldest first, so that adding a season needs no edit here.
-const yearsIn = (dir) => fs.readdirSync(path.join(ROOT, dir)).map((f) => /^(\d{4})(Metrics|Data)\.csv$/.exec(f)).filter(Boolean).map((m) => Number(m[1]));
+// The seasons with files in a folder, league or team files, so that adding a season needs no edit here.
+const yearsIn = (dir) => fs.readdirSync(path.join(ROOT, dir)).map((f) => /^(\d{4})(Team)?(Metrics|Data)\.csv$/.exec(f)).filter(Boolean).map((m) => Number(m[1]));
 const NEWEST = Math.max(...yearsIn("data/Metrics"), ...yearsIn("data/Cleaned"));
 
 // The site asks for this calendar year's files first and steps back on 404, so a 404 for a season newer than any
@@ -42,7 +42,10 @@ function notPublishedYet(url, base) {
 const SHARED = "player.html?name=A%27ja%20Wilson&shared-name-test", TWIN = "wilsoa99w";
 const seasonFiles = (y) => ["data/Metrics/" + y + "Metrics.csv", "data/Cleaned/" + y + "Data.csv"];
 // the seasons she has played; the twin is added to the newest of them
-const WILSON = [...new Set(yearsIn("data/Metrics"))].sort().filter((y) => fs.readFileSync(path.join(ROOT, seasonFiles(y)[0]), "utf8").includes(",wilsoa01w,"));
+const WILSON = [...new Set(yearsIn("data/Metrics"))].sort().filter((y) => {
+  const f = path.join(ROOT, seasonFiles(y)[0]);
+  return fs.existsSync(f) && fs.readFileSync(f, "utf8").includes(",wilsoa01w,");
+});
 const TWIN_YEAR = WILSON[WILSON.length - 1], TWIN_FILES = seasonFiles(TWIN_YEAR);
 function addTwin(csv) {
   const lines = csv.trimEnd().split("\n");

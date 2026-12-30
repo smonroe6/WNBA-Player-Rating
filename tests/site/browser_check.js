@@ -27,9 +27,23 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); res.end(fs.readFileSync(f));
 });
 
+// The seasons with data, oldest first, so that adding a season needs no edit here.
+const yearsIn = (dir) => fs.readdirSync(path.join(ROOT, dir)).map((f) => /^(\d{4})(Metrics|Data)\.csv$/.exec(f)).filter(Boolean).map((m) => Number(m[1]));
+const NEWEST = Math.max(...yearsIn("data/Metrics"), ...yearsIn("data/Cleaned"));
+
+// The site asks for this calendar year's files first and steps back on 404, so a 404 for a season newer than any
+// on disk is how it works. A 404 for any other file is a real missing file.
+function notPublishedYet(url, base) {
+  const m = url.startsWith(base) && /^data\/(?:Metrics\/(\d{4})Metrics|Cleaned\/(\d{4})Data)\.csv$/.exec(url.slice(base.length));
+  return !!m && Number(m[1] || m[2]) > NEWEST;
+}
+
 // No two players in the data share a name, so one page gets a second "A'ja Wilson" added to the CSVs it loads.
 const SHARED = "player.html?name=A%27ja%20Wilson&shared-name-test", TWIN = "wilsoa99w";
-const TWIN_FILES = ["data/Metrics/2026Metrics.csv", "data/Cleaned/2026Data.csv"];
+const seasonFiles = (y) => ["data/Metrics/" + y + "Metrics.csv", "data/Cleaned/" + y + "Data.csv"];
+// the seasons she has played; the twin is added to the newest of them
+const WILSON = [...new Set(yearsIn("data/Metrics"))].sort().filter((y) => fs.readFileSync(path.join(ROOT, seasonFiles(y)[0]), "utf8").includes(",wilsoa01w,"));
+const TWIN_YEAR = WILSON[WILSON.length - 1], TWIN_FILES = seasonFiles(TWIN_YEAR);
 function addTwin(csv) {
   const lines = csv.trimEnd().split("\n");
   const twin = lines.find((l) => l.includes(",wilsoa01w,")).replace(",wilsoa01w,", "," + TWIN + ",");
@@ -41,8 +55,8 @@ const BROKEN = "player.html?id=wilsoa01w&load-error-test", BROKEN_FILE = "data/M
 
 // The recorded-names file: missing (404) leaves pages working without old names; any other failure is shown.
 const NAMES_FILE = "data/PlayerNames.csv";
-const OLD_SEARCH = "players.html?q=Megan%20Gustafson&min=all";                      // search by an old name
-const NO_NAMES_SEARCH = "players.html?q=Megan%20Gustafson&min=all&no-names-test";   // finds nothing without the file
+const OLD_SEARCH = "players.html?season=2026&q=Megan%20Gustafson&min=all";          // search by an old name, in a season she played
+const NO_NAMES_SEARCH = "players.html?season=2026&q=Megan%20Gustafson&min=all&no-names-test";   // finds nothing without the file
 const NO_NAMES_LINK = "player.html?name=Megan%20Gustafson&no-names-test";
 const NO_NAMES_ID = "player.html?id=gustame01w&no-names-test";
 const BAD_NAMES_TABLE = "players.html?names-error-test";
@@ -67,7 +81,7 @@ const EXPECT = {
   [NO_NAMES_ID]: ["Megan DiLeo"],
   [BAD_NAMES_TABLE]: ["could not be loaded. (Could not load data/PlayerNames.csv (HTTP 500))", "Try again"],
   [BAD_NAMES_PLAYER]: ["could not be loaded. (Could not load data/PlayerNames.csv (HTTP 500))", "Try again"],
-  [SHARED]: ["More than one player is named", "Choose a player", "Las Vegas Aces · 2023, 2024, 2025, 2026", "Las Vegas Aces · 2026"],
+  [SHARED]: ["More than one player is named", "Choose a player", "Las Vegas Aces · " + WILSON.join(", "), "Las Vegas Aces · " + TWIN_YEAR],
   "team.html?team=PHO&season=2026": ["DeWanna Bonner", "partial season · 1,021 min with PHO"],
   "team.html?team=ATL&season=2026": ["DeWanna Bonner", "partial season · 104 min with ATL"]
 };
@@ -113,10 +127,10 @@ const SEED = [
   async function visit(rel, browser) {
     const page = await browser.newPage();
     const errs = [];
-    page.on("console", (m) => { if (m.type() === "error") errs.push("console: " + m.text()); });
+    page.on("console", (m) => { if (m.type() === "error" && !notPublishedYet(m.location().url || "", base)) errs.push("console: " + m.text()); });
     page.on("pageerror", (e) => errs.push("pageerror: " + e.message));
     page.on("requestfailed", (r) => errs.push("request failed: " + r.url()));
-    page.on("response", (r) => { if (r.status() >= 400 && !/404\.html/.test(rel) && !r.url().endsWith(rel.split("?")[0]) ) errs.push(r.status() + " " + r.url()); });
+    page.on("response", (r) => { if (r.status() >= 400 && !/404\.html/.test(rel) && !r.url().endsWith(rel.split("?")[0]) && !(r.status() === 404 && notPublishedYet(r.url(), base))) errs.push(r.status() + " " + r.url()); });
     if (rel === SHARED) {
       await page.setRequestInterception(true);
       page.on("request", (r) => {

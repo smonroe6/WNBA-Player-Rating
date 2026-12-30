@@ -131,6 +131,7 @@
       fillControls();
       render(announce ? "Loaded the " + year + " season." : "");
     }).catch(function (e) {
+      document.title = year + " ratings could not be loaded | WNBA Player Rating";
       var area = $("table-area");
       Site.showStatus(area, "The " + year + " table could not be loaded. (" + e.message + ")", true);
       var a = document.createElement("button");
@@ -174,6 +175,7 @@
     if (state.season === latest.season) { state.data = latest; fillControls(); render(); }
     else return loadSeason(state.season, false);
   }).catch(function (e) {
+    document.title = "Player data could not be loaded | WNBA Player Rating";
     var area = $("table-area");
     Site.showStatus(area, "The player data could not be loaded. (" + e.message + ")", true);
     var b = document.createElement("button");

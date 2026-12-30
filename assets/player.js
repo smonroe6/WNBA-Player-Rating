@@ -161,6 +161,7 @@
   }
 
   start().catch(function (e) {
+    document.title = "Player data could not be loaded | WNBA Player Rating";
     $("subtitle").textContent = "Something went wrong.";
     Site.showStatus($("body"), "The player data could not be loaded. (" + e.message + ")", true);
     var b = document.createElement("button");

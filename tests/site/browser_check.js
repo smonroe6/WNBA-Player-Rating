@@ -39,6 +39,10 @@ function addTwin(csv) {
 // One page gets a server error for an older season: it must say so, not drop that season's players.
 const BROKEN = "player.html?id=wilsoa01w&load-error-test", BROKEN_FILE = "data/Metrics/2024Metrics.csv";
 
+// The home page, the team page and one players season also get a server error.
+const HOME_BROKEN = "index.html?load-error-test", TEAM_BROKEN = "team.html?team=LVA&season=2024&load-error-test";
+const SEASON_BROKEN = "players.html?season=2024&load-error-test";
+
 // The recorded-names file: missing (404) leaves pages working without old names; any other failure is shown.
 const NAMES_FILE = "data/PlayerNames.csv";
 const OLD_SEARCH = "players.html?q=Megan%20Gustafson&min=all";                      // search by an old name
@@ -51,6 +55,9 @@ const BAD_NAMES_PLAYER = "player.html?id=wilsoa01w&names-error-test";
 // Pages that are served one failing request on purpose.
 const FAILS = {
   [BROKEN]: { file: BROKEN_FILE, status: 500 },
+  [HOME_BROKEN]: { file: "data/Metrics/2026Metrics.csv", status: 500 },
+  [TEAM_BROKEN]: { file: "data/Metrics/2024TeamMetrics.csv", status: 500 },
+  [SEASON_BROKEN]: { file: BROKEN_FILE, status: 500 },
   [NO_NAMES_SEARCH]: { file: NAMES_FILE, status: 404 }, [NO_NAMES_LINK]: { file: NAMES_FILE, status: 404 },
   [NO_NAMES_ID]: { file: NAMES_FILE, status: 404 },
   [BAD_NAMES_TABLE]: { file: NAMES_FILE, status: 500 }, [BAD_NAMES_PLAYER]: { file: NAMES_FILE, status: 500 }
@@ -61,6 +68,9 @@ const EXPECT = {
   "player.html?id=wilsoa01w": ["A'ja Wilson"],
   "player.html?name=A%27ja%20Wilson&season=2024": ["2024 season ·"],
   [BROKEN]: ["The player data could not be loaded"],
+  [HOME_BROKEN]: ["The leaders could not be loaded", "Try again"],
+  [TEAM_BROKEN]: ["The team data could not be loaded", "Try again"],
+  [SEASON_BROKEN]: ["The 2024 table could not be loaded", "Try again"],
   [OLD_SEARCH]: ["Showing 1 of", "Megan DiLeo"],
   [NO_NAMES_SEARCH]: ["No players match"],
   [NO_NAMES_LINK]: ["No player named"],
@@ -77,7 +87,15 @@ const TITLE_HAS = {
   "player.html?id=wilsoa01w": "a'ja wilson ratings", "player.html?name=A%27ja%20Wilson": "a'ja wilson ratings",
   "player.html?name=A%27ja%20Wilson&season=2024": "a'ja wilson ratings", "player.html?name=Megan%20Gustafson": "megan dileo ratings",   // an old name link
   [NO_NAMES_LINK]: "not found", [NO_NAMES_ID]: "megan dileo ratings",
-  "team.html?team=XXX": "not found", "player.html?name=nobody": "not found", "player.html?id=nobody": "not found", [SHARED]: "players named"
+  "team.html?team=XXX": "not found", "player.html?name=nobody": "not found", "player.html?id=nobody": "not found", [SHARED]: "players named",
+  [BROKEN]: "player data could not be loaded", [BAD_NAMES_PLAYER]: "player data could not be loaded", [BAD_NAMES_TABLE]: "player data could not be loaded",
+  [HOME_BROKEN]: "leaders could not be loaded", [TEAM_BROKEN]: "team data could not be loaded", [SEASON_BROKEN]: "2024 ratings could not be loaded"
+};
+
+// Pages that retry without reloading: once the request works again, "Try again" must bring the normal title back.
+const RECOVERS = {
+  [HOME_BROKEN]: { button: "#board-body button", title: "WNBA Player Rating: ratings for every player" },
+  [SEASON_BROKEN]: { button: "#table-area button", title: "2024 WNBA player ratings | WNBA Player Rating" }
 };
 
 // A player page rewrites its address to the ID and the season shown.
@@ -92,6 +110,7 @@ const SEED = [
   "index.html", "players.html", "players.html?season=2024&team=LVA&q=wil", "players.html?q=zzzz",
   "player.html?id=wilsoa01w", "player.html?id=nobody", "player.html?name=Megan%20Gustafson", SHARED, BROKEN,
   OLD_SEARCH, NO_NAMES_SEARCH, NO_NAMES_LINK, NO_NAMES_ID, BAD_NAMES_TABLE, BAD_NAMES_PLAYER,
+  HOME_BROKEN, TEAM_BROKEN, SEASON_BROKEN,
   "player.html?name=A%27ja%20Wilson&season=2024",
   "player.html?name=A%27ja%20Wilson", "player.html?name=nobody", "team.html", "team.html?team=LVA",
   "team.html?team=TOR&season=2025", "team.html?team=XXX", "404.html",
@@ -126,9 +145,10 @@ const SEED = [
       });
     }
     const fail = FAILS[rel];
+    let failing = true;
     if (fail) {
       await page.setRequestInterception(true);
-      page.on("request", (r) => (r.url() === base + fail.file ? r.respond({ status: fail.status, body: "" }) : r.continue()));
+      page.on("request", (r) => (failing && r.url() === base + fail.file ? r.respond({ status: fail.status, body: "" }) : r.continue()));
     }
     const resp = await page.goto(base + rel, { waitUntil: "networkidle0" });
     const expect404 = rel === "404.html" || rel.startsWith("nope");
@@ -148,7 +168,7 @@ const SEED = [
     // the site links players by ID; a name link would still resolve, so check the address itself
     const byName = meta.links.find((h) => /player\.html\?name=/.test(h));
     if (byName) errs.push("player link by name instead of ID: " + byName);
-    if (!meta.title || meta.title === "Player | WNBA Player Rating" && rel !== BROKEN && rel !== BAD_NAMES_PLAYER) errs.push("title not set: " + meta.title);
+    if (!meta.title || meta.title === "Player | WNBA Player Rating") errs.push("title not set: " + meta.title);
     if (!meta.icon) errs.push("no favicon link");
     if (!meta.h1 || meta.h1 !== 1) errs.push("h1 count " + meta.h1);
     if (!meta.lang) errs.push("no html lang");
@@ -214,6 +234,13 @@ const SEED = [
       return (c.overflow === "hidden" || c.overflowX === "hidden") && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1);
     }).map((e) => e.tagName.toLowerCase() + (e.className ? "." + e.className : "")));
     [...new Set(clipped)].slice(0, 3).forEach((c) => errs.push("text clipped at 320px with text spacing: " + c));
+    const retry = RECOVERS[rel];
+    if (retry) {
+      failing = false;
+      await page.click(retry.button);
+      await page.waitForFunction((t) => document.title === t, { timeout: 5000 }, retry.title)
+        .catch(async () => errs.push("title after Try again should be '" + retry.title + "': " + (await page.title())));
+    }
     await page.close();
     // the added player exists only on this page, so its link is not followed
     return { rel, errs, title: meta.title, links: meta.links.filter((h) => !h.includes(TWIN)) };

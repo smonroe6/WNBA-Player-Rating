@@ -29,14 +29,15 @@ Each error handler sets `document.title` to what the page says failed, then ` | 
 - **R7** `browser_check.js` checks R1-R6.
 - **R8** The player page's exemption from the title rule in `browser_check.js` is removed.
 - **R9** `ACCESSIBILITY.md` lists the new check.
+- **R10** (found while building) The home page's "Try again" button meets contrast. It was white text on the browser's default grey button, which the new check's axe scan reported.
 
 ## Phase 1: checks, then titles
 
-Covers R1-R9. Files: `tests/site/browser_check.js`, `assets/{player,players,team,home}.js`, `ACCESSIBILITY.md`.
+Covers R1-R10. Files: `tests/site/browser_check.js`, `assets/{player,players,team,home}.js`, `assets/site.css`, `ACCESSIBILITY.md`.
 
-- [ ] `browser_check.js`: add failing pages for the home page, the team page and one players season; require "could not be loaded" in every failing page's title; remove the exemption; click "Try again" on the home and players pages and check the title recovers.
-- [ ] Run it and see the new title checks fail.
-- [ ] Set the titles in the four scripts.
-- [ ] Update `ACCESSIBILITY.md`.
+- [x] `browser_check.js`: add failing pages for the home page, the team page and one players season; require "could not be loaded" in every failing page's title; remove the exemption; click "Try again" on the home and players pages and check the title recovers.
+- [x] Run it and see the new title checks fail.
+- [x] Set the titles in the four scripts.
+- [x] Update `ACCESSIBILITY.md`.
 
 **Done when:** `node --test tests/site/*.test.js` passes and `node tests/site/browser_check.js` reports 0 problems.
